@@ -105,9 +105,31 @@ From the Unicode Character Database 16.0.0 (`tools/widthgen` writes `width_table
 
 Colours are matched in RGB by squared distance against xterm's default palette. In 256 colours an RGB
 colour is the nearer of the cube's colour (each channel to its nearest level) and the nearest grey.
-The mode is `TrueColor` where `COLORTERM` is `truecolor` or `24bit`, `Palette256` where `TERM` names
-`256color`, otherwise `Basic16`; `Options(colors = Some(mode))` overrides it. `NO_COLOR` is not
-consulted: a full-screen program's colours are part of what it draws.
+The mode is `NoColor` where `NO_COLOR` is set and not empty (https://no-color.org) or `TERM` is
+`dumb`, then `TrueColor` where `COLORTERM` is `truecolor` or `24bit`, `Palette256` where `TERM` names
+`256color`, otherwise `Basic16`; `Options(colors = Some(mode))` overrides it. In `NoColor` every
+colour is the terminal's own and only the attributes are sent, so the library's widgets mark what
+matters by attribute or character: the table's headings and selected row by reverse and bold, the
+scrollbar's thumb and track and a meter's fill by their characters. A gauge's segments differ by
+colour unless the program gives each its own `ch`. (`NO_COLOR` used to be ignored.)
+
+## Anywhere a terminal is: locale, dumb terminals, sizes, escape delay
+
+- **Glyphs:** the first of `LC_ALL`, `LC_CTYPE`, `LANG` that is set and not empty decides; one naming
+  `UTF-8` or `utf8` is `Unicode`, anything else (`C`, `POSIX`, none) `Ascii`. A grid holds its glyphs
+  (`Grid(w, h, glyphs)`, `Unicode` by default; `term.frame()` passes the terminal's): in `Ascii`,
+  `put` replaces each character that has a stand-in (`asciiGlyph`: lines `-` `|`, corners `+`,
+  blocks `#` from half a cell, marks `.` `<` `>` `^` `v` `x`), and `fitted`, `withEllipsis` and
+  everything cut inside a grid end in `...`. `Options(glyphs = Some(g))` overrides it.
+  **Why in the grid:** every widget draws through `put`, so one place covers them all and a UTF-8
+  terminal sees nothing different. **Alternative:** a glyph set passed to each widget (every
+  signature changes).
+- **`TERM=dumb`:** `open` refuses it before writing anything, as it refuses a descriptor that is not a
+  terminal: a full-screen program cannot draw without moving the cursor.
+- **Size:** a terminal answering no size or 0 by 0 is taken as `COLUMNS` by `LINES`, else 80 by 24.
+- **Escape delay:** `Options(escapeDelay = …)`, 25 ms by default (see the entry on Escape).
+- **Signals:** `Hangup`, `Terminate` and `Interrupt` stay `Stop` events; a program that returns on
+  `Stop` leaves the terminal restored, checked in a pty for each of them from the bytes written.
 
 - **Alternatives:** a perceptual distance (CIELAB; more code for differences few see in a terminal);
   reading `terminfo` (a C library and a database for what two variables answer).

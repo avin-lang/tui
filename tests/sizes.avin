@@ -1,0 +1,63 @@
+module tests
+
+// Every widget drawn into a screen of every size from nothing up past 80 by 24: nothing traps, what
+// does not fit is cut, and at 80 by 24 a whole screen of them is readable.
+import dev.avinlang.tui.{
+  Ascii, Column, Confirm, Fill, Fixed, Glyphs, Grid, MessageBox, ModalStack, Rect, ScrollView, Scrollbar, Segment,
+  Style, Table, Unicode
+}
+
+// A screen like `top`'s: a box with a title, meters and a gauge, a table with a scrollbar, a scroll
+// view, key hints, labels and values, and a modal over it all, drawn into a grid `w` by `h`.
+private screen(w: int, h: int, glyphs: Glyphs) -> Grid
+  val g = Grid(w, h, glyphs)
+  val area = g.area()
+  val parts = area.rows([Fixed(3), Fill(), Fixed(6), Fixed(1)])
+  g.box(parts(0), title = "CPU and memory, as of the last sample")
+  g.meter(parts(0).x + 1, parts(0).y + 1, parts(0).w / 2 - 1, 0.42, Style.plain())
+  val _ = g.gauge(
+    parts(0).x + parts(0).w / 2,
+    parts(0).y + 1,
+    parts(0).w / 2 - 1,
+    [Segment(3.0, Style.plain()), Segment(2.0, Style.plain(), '▒')],
+    8.0,
+    eighths = true
+  )
+  val table = Table([Column("PID", 6), Column("COMMAND", 0, min = 8), Column("CPU%", 6)])
+  table.scrollbar = Some(Scrollbar())
+  val rows = Vector.tabulate(200, i -> [s"$i", s"process number $i with a long name", "1.5"])
+  table.select(150, rows.length)
+  table.draw(g, parts(1), rows)
+  val view = ScrollView()
+  view.draw(g, parts(2), Vector.tabulate(50, i -> s"line $i of the log, long enough to be cut at the edge"))
+  val _ = g.keyHints(0, parts(3).y, [("q", "quit"), ("↑↓", "move"), ("/", "filter")], clip = parts(3))
+  val _ = g.labelValues(Rect(1, 1, w - 2, 1), [("load", "1.00 0.50 0.25")])
+  val modals = ModalStack()
+  modals.push(MessageBox("help", "q quit\n/ filter\nk kill the selected process"))
+  modals.push(Confirm("kill?", "send TERM to process 150?", _ -> (), details = [("command", "a long name")]))
+  modals.draw(g, area)
+  g
+
+@test("every widget drawn into every screen up to 84 by 26, in both glyphs, traps nowhere")
+everySize()
+  for glyphs in [Unicode, Ascii]
+    for w in 0 ..< 85
+      for h in 0 ..< 27
+        val g = screen(w, h, glyphs)
+        assertEq(g.width, w)
+        assertEq(g.height, h)
+
+@test("at 80 by 24 the table's headings, its selected row and the key hints are all shown")
+readableAt80x24()
+  val g = Grid(80, 24)
+  val table = Table([Column("PID", 6), Column("COMMAND", 0, min = 8), Column("CPU%", 6)])
+  val rows = Vector.tabulate(200, i -> [s"$i", s"process number $i", "1.5"])
+  table.select(150, rows.length)
+  table.draw(g, Rect(0, 0, 80, 23), rows)
+  val _ = g.keyHints(0, 23, [("q", "quit"), ("↑↓", "move"), ("/", "filter")])
+  assert(g.rowText(0).contains("PID") && g.rowText(0).contains("COMMAND") && g.rowText(0).contains("CPU%"))
+  var shown = false
+  for y in 1 ..< 23
+    if g.rowText(y).contains("process number 150") then shown = true
+  assert(shown, "the selected row is in view")
+  assert(g.rowText(23).startsWith("q quit  ↑↓ move  / filter"), g.rowText(23))

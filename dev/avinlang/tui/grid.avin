@@ -17,7 +17,10 @@ blankCell(style: Style) -> Cell = Cell(" ", style)
 // It keeps one rule: a two-column cluster is always followed by its continuation, in the same row.
 // Writing over either half of one blanks the other half, so the grid never holds half a character,
 // and a two-column cluster that would end past the right edge is drawn as a blank instead.
-class Grid(val width: int, val height: int)
+//
+// `glyphs` is what it is drawn in: in `Ascii`, every character put that has an ASCII stand-in
+// (`asciiGlyph`) is held as that stand-in, and text cut short ends in `...`.
+class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   private val cells: Array[Cell] = Array.fill(checkedArea(width, height), blankCell(Style.plain()))
 
   // The cell at column `x` of row `y`; traps outside the grid.
@@ -28,8 +31,9 @@ class Grid(val width: int, val height: int)
 
   // Puts `cluster` at column `x` of row `y` in `style`, keeping the grid's rule, and answers the
   // columns it took: 0 for a cluster of no width or a place outside the grid, which change nothing.
-  put(x: int, y: int, cluster: Cluster, style: Style) -> int
-    if !contains(x, y) || cluster.width <= 0 then return 0
+  put(x: int, y: int, given: Cluster, style: Style) -> int
+    if !contains(x, y) || given.width <= 0 then return 0
+    val cluster = glyphCluster(given, glyphs)
     if cluster.width == 2 && x + 1 >= width
       set(x, y, blankCell(style))
       return 1
@@ -60,7 +64,7 @@ class Grid(val width: int, val height: int)
 
   // A copy of this grid, cell for cell.
   copy() -> Grid
-    val g = Grid(width, height)
+    val g = Grid(width, height, glyphs)
     var i = 0
     while i < cells.length
       g.cells(i) = cells(i)

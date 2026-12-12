@@ -87,7 +87,7 @@ impl Grid
       clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
   )
     if width <= 0 then return
-    val shown = fitted(text, width)
+    val shown = fitted(text, width, glyphs)
     val w = textWidth(shown)
     val before = if align < 0 then 0 else if align == 0 then (width - w) / 2 else width - w
     val inside = Rect(x, y, width, 1).intersect(clip)
@@ -117,7 +117,7 @@ impl Grid
     cell(r.right() - 1, r.bottom() - 1, chars(4), style, c)
     cell(r.x, r.bottom() - 1, chars(5), style, c)
     if title.nonEmpty && r.w > 4
-      text(r.x + 2, r.y, fitted(title, r.w - 4), style, Rect(r.x + 2, r.y, r.w - 4, 1).intersect(c))
+      text(r.x + 2, r.y, fitted(title, r.w - 4, glyphs), style, Rect(r.x + 2, r.y, r.w - 4, 1).intersect(c))
 
   // Draws a horizontal bar `width` columns long from column `x`, filled to `fraction` (0 to 1, a
   // value outside held to it) in eighths of a cell: the full cells in `filled`, the part of a cell in
@@ -148,15 +148,24 @@ impl Grid
   private cell(x: int, y: int, ch: char, style: Style, clip: Rect)
     if clip.contains(x, y) then putChar(x, y, ch, style)
 
-// `text` cut to at most `width` columns, its last column `…` where any of it was cut.
-fitted(text: string, width: int) -> string
+// `text` cut to at most `width` columns, its last column `…` where any of it was cut; in `Ascii`
+// glyphs its last three columns `...`, or as many dots as there are columns where there are fewer.
+fitted(text: string, width: int, glyphs: Glyphs = Unicode) -> string
   if width <= 0 then return ""
   if textWidth(text) <= width then return text
+  cutWith(text, width, glyphs)
+
+// As much of `text` as fits in `width` columns with the ellipsis of `glyphs` after it, then the
+// ellipsis, cut to `width` where it is wider.
+private cutWith(text: string, width: int, glyphs: Glyphs) -> string
+  val mark = ellipsis(glyphs)
+  val markWidth = textWidth(mark)
+  if width < markWidth then return mark.take(width)
   val out = StringWriter()
   var used = 0
   for c in clusters(text)
-    if used + c.width > width - 1 then break
+    if used + c.width > width - markWidth then break
     out.write(c.text)
     used += c.width
-  out.write("…")
+  out.write(mark)
   out.text

@@ -1,0 +1,67 @@
+module dev.avinlang.tui
+
+// The characters a grid is drawn in: the box-drawing, block and mark characters beyond ASCII where the
+// terminal's locale is UTF-8, and their nearest ASCII where it is not.
+data Glyphs
+  // Every character as it is given.
+  Unicode
+  // The library's own characters beyond ASCII as ASCII: lines as `-` and `|`, corners and joins as
+  // `+`, blocks as `#`, the ellipsis as `...` and marks as their nearest letter or sign.
+  Ascii
+
+// The glyphs a terminal shows, as its locale says, from the first of `LC_ALL`, `LC_CTYPE` and `LANG`
+// that is set and not empty, in the order POSIX gives them: `Unicode` where it names UTF-8 (`UTF-8` or
+// `utf8`, in any case), and `Ascii` otherwise, `C` and `POSIX` included, and where none is set.
+detectGlyphs(lcAll: Option[string], lcCtype: Option[string], lang: Option[string]) -> Glyphs
+  val locale = firstSet(lcAll, firstSet(lcCtype, lang)).getOrElse("").toLower
+  if locale.contains("utf-8") || locale.contains("utf8") then Unicode else Ascii
+
+private firstSet(a: Option[string], b: Option[string]) -> Option[string] =
+  if a.getOrElse("") != "" then a else b
+
+// What ends text cut short in `glyphs`: `…`, or `...` in ASCII.
+ellipsis(glyphs: Glyphs) -> string = glyphs match
+  Unicode -> "…"
+  Ascii -> "..."
+
+// The ASCII a character is drawn as where the terminal shows only ASCII: itself where it is ASCII or
+// has no stand-in; a line of the box-drawing block as `-` or `|`, a corner, join or cross as `+`; a
+// block of half a cell or more as `#` and less as a blank; and the marks the widgets use as the
+// nearest sign.
+asciiGlyph(c: char) -> char
+  val n = int(c)
+  if n < 0x80 then return c
+  if 0x2500 <= n <= 0x257f then return boxAscii(n)
+  if 0x2581 <= n <= 0x2587 then return if n - 0x2580 >= 4 then '#' else ' '
+  if 0x2589 <= n <= 0x258f then return if 0x2590 - n >= 4 then '#' else ' '
+  if 0x2580 <= n <= 0x259f then return '#'
+  n match
+    0x2026 -> '.'
+    0x00b7 | 0x2022 | 0x2219 | 0x22c5 -> '.'
+    0x2190 | 0x25c0 | 0x25c2 | 0x25c4 -> '<'
+    0x2192 | 0x25b6 | 0x25b8 | 0x25ba -> '>'
+    0x2191 | 0x25b2 | 0x25b4 -> '^'
+    0x2193 | 0x25bc | 0x25be -> 'v'
+    0x2713 | 0x2714 | 0x00d7 | 0x2717 | 0x2718 -> 'x'
+    0x25cf | 0x25cb | 0x25a0 | 0x25a1 -> '*'
+    _ -> c
+
+// A character of the box-drawing block as ASCII.
+private boxAscii(n: int) -> char = n match
+  0x2500 | 0x2501 | 0x2504 | 0x2505 | 0x2508 | 0x2509 | 0x254c | 0x254d | 0x2550 -> '-'
+  0x2574 | 0x2576 | 0x2578 | 0x257a | 0x257c | 0x257e -> '-'
+  0x2502 | 0x2503 | 0x2506 | 0x2507 | 0x250a | 0x250b | 0x254e | 0x254f | 0x2551 -> '|'
+  0x2575 | 0x2577 | 0x2579 | 0x257b | 0x257d | 0x257f -> '|'
+  0x2571 -> '/'
+  0x2572 -> '\\'
+  0x2573 -> 'X'
+  _ -> '+'
+
+// `cluster` as it is drawn in `glyphs`: unchanged in `Unicode`, and in `Ascii` a cluster of one
+// character with an ASCII stand-in as that stand-in, one column wide.
+glyphCluster(cluster: Cluster, glyphs: Glyphs) -> Cluster
+  if glyphs == Unicode then return cluster
+  val cs = cluster.text.chars
+  if cs.length != 1 then return cluster
+  val a = asciiGlyph(cs(0))
+  if a == cs(0) then cluster else Cluster(a.toString(), 1)

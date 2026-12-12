@@ -1,0 +1,126 @@
+module tests
+
+// The characters a grid is drawn in where the locale is not UTF-8: the locale read in POSIX's order,
+// and every character the library draws beyond ASCII given its ASCII stand-in, while a `Unicode` grid
+// keeps them all.
+import dev.avinlang.tui as tui
+
+import dev.avinlang.tui.{
+  Ascii, Cluster, Double, Grid, Heavy, Rect, Rounded, Scrollbar, Segment, Single, Style, Unicode, asciiGlyph,
+  detectGlyphs, fitted, glyphCluster, withEllipsis
+}
+
+@test("the first of LC_ALL, LC_CTYPE and LANG that is set and not empty decides")
+localeOrder()
+  assertEq(detectGlyphs(Some("C"), Some("en_US.UTF-8"), Some("en_US.UTF-8")), Ascii)
+  assertEq(detectGlyphs(Some("en_US.UTF-8"), Some("C"), Some("C")), Unicode)
+  assertEq(detectGlyphs(None, Some("POSIX"), Some("en_US.UTF-8")), Ascii)
+  assertEq(detectGlyphs(Some(""), Some(""), Some("en_US.UTF-8")), Unicode)
+  assertEq(detectGlyphs(None, None, Some("C")), Ascii)
+
+@test("a locale naming UTF-8 in either spelling and any case is Unicode; anything else is ASCII")
+localeNames()
+  assertEq(detectGlyphs(None, None, Some("de_DE.utf8")), Unicode)
+  assertEq(detectGlyphs(None, None, Some("C.UTF-8")), Unicode)
+  assertEq(detectGlyphs(None, None, Some("ja_JP.Utf-8@cjk")), Unicode)
+  assertEq(detectGlyphs(None, Some("UTF-8"), None), Unicode)
+  assertEq(detectGlyphs(None, None, Some("POSIX")), Ascii)
+  assertEq(detectGlyphs(None, None, Some("en_US.ISO8859-1")), Ascii)
+  assertEq(detectGlyphs(None, None, Some("en_US")), Ascii)
+  assertEq(detectGlyphs(None, None, None), Ascii)
+  assertEq(detectGlyphs(Some(""), Some(""), Some("")), Ascii)
+
+@test("box lines are - and |, corners, joins and crosses +, and the diagonals / \\ X")
+boxStandIns()
+  for c in "─━═┄┅┈┉╌╍╴╶╸╺╼╾".chars
+    assertEq(asciiGlyph(c), '-')
+  for c in "│┃║┆┇┊┋╎╏╵╷╹╻╽╿".chars
+    assertEq(asciiGlyph(c), '|')
+  for c in "┌┐└┘╭╮╯╰╔╗╚╝┏┓┗┛├┤┬┴┼╬╋".chars
+    assertEq(asciiGlyph(c), '+')
+  assertEq(asciiGlyph('╱'), '/')
+  assertEq(asciiGlyph('╲'), '\\')
+  assertEq(asciiGlyph('╳'), 'X')
+
+@test("blocks of half a cell or more are #, less are blank, and the marks their nearest sign")
+blockAndMarkStandIns()
+  for c in "█▉▊▋▌▄▅▆▇▀▐░▒▓".chars
+    assertEq(asciiGlyph(c), '#')
+  for c in "▏▎▍▁▂▃".chars
+    assertEq(asciiGlyph(c), ' ')
+  assertEq(asciiGlyph('…'), '.')
+  assertEq(asciiGlyph('·'), '.')
+  assertEq(asciiGlyph('•'), '.')
+  assertEq(asciiGlyph('←'), '<')
+  assertEq(asciiGlyph('→'), '>')
+  assertEq(asciiGlyph('↑'), '^')
+  assertEq(asciiGlyph('↓'), 'v')
+  assertEq(asciiGlyph('▲'), '^')
+  assertEq(asciiGlyph('▼'), 'v')
+  assertEq(asciiGlyph('✓'), 'x')
+
+@test("ASCII and characters with no stand-in are kept as they are")
+noStandIn()
+  assertEq(asciiGlyph('a'), 'a')
+  assertEq(asciiGlyph('~'), '~')
+  assertEq(asciiGlyph('é'), 'é')
+  assertEq(asciiGlyph('日'), '日')
+  assertEq(glyphCluster(Cluster("e\u{301}", 1), Ascii), Cluster("e\u{301}", 1))
+  assertEq(glyphCluster(Cluster("─", 1), Unicode), Cluster("─", 1))
+  assertEq(glyphCluster(Cluster("─", 1), Ascii), Cluster("-", 1))
+
+@test("the ellipsis is three dots in ASCII, cut to the columns there are")
+asciiEllipsis()
+  assertEq(tui.ellipsis(Ascii), "...")
+  assertEq(tui.ellipsis(Unicode), "…")
+  assertEq(fitted("abcdefgh", 6, Ascii), "abc...")
+  assertEq(fitted("abcdefgh", 3, Ascii), "...")
+  assertEq(fitted("abcdefgh", 2, Ascii), "..")
+  assertEq(fitted("abcdefgh", 1, Ascii), ".")
+  assertEq(fitted("abcdef", 6, Ascii), "abcdef")
+  assertEq(fitted("日本語です", 6, Ascii), "日...")
+  assertEq(fitted("abcdefgh", 6), "abcde…")
+  assertEq(withEllipsis("abc", 6, Ascii), "abc...")
+  assertEq(withEllipsis("abcdefgh", 5, Ascii), "ab...")
+  assertEq(withEllipsis("abc", 6), "abc…")
+
+@test("a box in ASCII is drawn with + - and |, in every border, its title cut with ...")
+asciiBox()
+  for border in [Single, Double, Rounded, Heavy]
+    val g = Grid(12, 3, Ascii)
+    g.box(g.area(), Style.plain(), border, "a long title")
+    assertEq(g.rowText(0), "+-a lon...-+")
+    assertEq(g.rowText(1), "|          |")
+    assertEq(g.rowText(2), "+----------+")
+
+@test("the same box in a Unicode grid is drawn as it always was")
+unicodeBoxUnchanged()
+  val g = Grid(12, 3)
+  g.box(g.area(), Style.plain(), title = "a long title")
+  assertEq(g.rowText(0), "┌─a long …─┐")
+  assertEq(g.rowText(2), "└──────────┘")
+
+@test("meters, scrollbars, gauges, lines and cut text in ASCII")
+asciiWidgets()
+  val g = Grid(12, 6, Ascii)
+  g.meter(0, 0, 10, 0.55, Style.plain())
+  assertEq(g.rowText(0), "######      ")
+  g.scrollbar(Rect(0, 1, 1, 4), 100, 0, 10, Scrollbar())
+  assertEq(g(0, 1).text, "#")
+  assertEq(g(0, 4).text, "|")
+  g.gauge(2, 1, 10, [Segment(3.0, Style.plain())], 8.0)
+  assertEq(g.rowText(1).drop(2), "[###.....]")
+  g.hline(2, 2, 4)
+  assertEq(g.rowText(2).slice(2, 6), "----")
+  g.textIn(2, 3, 6, "truncated", Style.plain())
+  assertEq(g.rowText(3).slice(2, 8), "tru...")
+  val _ = g.textBlock(Rect(2, 4, 6, 1), "one two three")
+  assertEq(g.rowText(4).slice(2, 8), "one...")
+  g.keyHints(2, 5, [("↑↓", "move")])
+  assertEq(g.rowText(5).slice(2, 9), "^v move")
+
+@test("a copy of an ASCII grid draws in ASCII")
+asciiCopy()
+  val g = Grid(3, 1, Ascii).copy()
+  g.text(0, 0, "─│█")
+  assertEq(g.rowText(0), "-|#")

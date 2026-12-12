@@ -1,9 +1,18 @@
 // Opens a terminal and ends it as the argument says: `exit` calls exit(3), `trap` fails, `close` closes
 // it and returns, and `keys` polls for events until `q` is typed, then closes it and says what came:
-// the characters typed, and whether a poll ran out before the first. Run in a pty by tests/pty.avin.
+// the characters typed, and whether a poll ran out before the first. `draw` draws one frame of a box,
+// a cut title, coloured text, a selected row, a meter and a scrollbar, and says the colour mode, the
+// glyphs and the size. `stop` polls until a `Stop` and returns from `Terminal.use`. `esc` says how long
+// before `q` an Escape came (a second argument sets the escape delay in milliseconds), and `resize`
+// says the last size a `Resize` gave before `q`. With `PIDFILE` set, its process id is written there
+// first, for a test to send it signals. Run in a pty by tests/pty.avin.
+import avin.fs
 import avin.process
 import avin.time
-import dev.avinlang.tui.{Char, KeyPress, Terminal}
+
+import dev.avinlang.tui.{
+  Char, Escape, KeyPress, Options, Rect, Resize, Reverse, Rgb, Stop, Style, Terminal
+}
 
 // Polls `term` until `q` is typed or the input ends: the characters typed before `q`, and whether a
 // poll answered `None` before any came.
@@ -16,23 +25,97 @@ keys(term: Terminal) -> (string, bool)
     term.poll(time.millis(100)) match
       Some(KeyPress(Char('q'), _)) -> return (typed, waited)
       Some(KeyPress(Char(c), _)) -> typed = typed + c.toString()
+      Some(Stop(_)) -> return (typed, waited)
       Some(_) -> ()
       None -> if typed == "" then waited = true
   (typed, waited)
 
-main(args: Vector[string]) -> int = Terminal.open() match
-  Ok(term) ->
-    args(0) match
-      "exit" -> process.exit(3)
-      "trap" -> fail("boom")
-      "keys" ->
-        val (typed, waited) = keys(term)
-        term.close()
-        println(s"TYPED=$typed WAITED=$waited")
+// One frame of what the library draws, presented.
+draw(term: Terminal)
+  val g = term.frame()
+  g.box(Rect(0, 0, 30, 6), Style.plain(), title = "a title far too long for the box it is in")
+  g.text(2, 1, "red", Style.fg(Rgb(255, 0, 0)))
+  g.text(2, 2, "chosen", Style.plain().with(Reverse))
+  g.meter(2, 3, 10, 0.5, Style.plain())
+  g.scrollbar(Rect(29, 1, 1, 4), 100, 0, 10)
+  val _ = term.present(g)
+
+// Polls until a `Stop`, answering its signal.
+stopped(term: Terminal) -> int
+  loop
+    term.poll(time.millis(100)) match
+      Some(Stop(sig)) -> return sig
+      _ -> ()
+
+// Polls until `q`: the milliseconds between the last Escape and `q`, -1 where no Escape came.
+escGap(term: Terminal) -> long
+  var escAt: Option[avin.time.Duration] = None
+  var polls = 0
+  while polls < 400
+    polls += 1
+    term.poll(time.millis(10)) match
+      Some(KeyPress(Escape, 0)) -> escAt = Some(time.monotonic())
+      Some(KeyPress(Char('q'), _)) -> return escAt match
+        Some(at) -> (time.monotonic() - at).micros / 1000
+        None -> long(-1)
+      _ -> ()
+  long(-1)
+
+// Polls until `q`: the size the last `Resize` gave, as `<cols>x<rows>`, or `none`.
+lastResize(term: Terminal) -> string
+  var last = "none"
+  var polls = 0
+  while polls < 300
+    polls += 1
+    term.poll(time.millis(10)) match
+      Some(Resize(c, r)) -> last = s"${c}x$r"
+      Some(KeyPress(Char('q'), _)) -> return last
+      _ -> ()
+  last
+
+options(args: Vector[string]) -> Options =
+  if args.length > 1 then Options(escapeDelay = time.millis(long(args(1).toInt()))) else Options()
+
+main(args: Vector[string]) -> int
+  process.env("PIDFILE") match
+    Some(file) -> val _ = fs.writeText(file, process.pid().toString())
+    None -> ()
+  if args(0) == "stop"
+    return Terminal.use(Options(), stopped) match
+      Ok(sig) ->
+        println(s"STOPPED=$sig")
         0
-      _ ->
-        term.close()
-        0
-  Err(e) ->
-    println(e.message)
-    1
+      Err(e) ->
+        println(e.message)
+        1
+  Terminal.open(options(args)) match
+    Ok(term) ->
+      args(0) match
+        "exit" -> process.exit(3)
+        "trap" -> fail("boom")
+        "keys" ->
+          val (typed, waited) = keys(term)
+          term.close()
+          println(s"TYPED=$typed WAITED=$waited")
+          0
+        "draw" ->
+          draw(term)
+          term.close()
+          println(s"MODE=${term.colorMode} GLYPHS=${term.glyphs} SIZE=${term.width()}x${term.height()}")
+          0
+        "esc" ->
+          val gap = escGap(term)
+          term.close()
+          println(s"ESCGAP=$gap")
+          0
+        "resize" ->
+          val last = lastResize(term)
+          term.close()
+          println(s"RESIZED=$last")
+          0
+        _ ->
+          term.close()
+          0
+    Err(e) ->
+      println(e.message)
+      1

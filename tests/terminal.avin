@@ -2,6 +2,7 @@ module tests
 
 // What the terminal side decides without a terminal: the colour mode from the environment, key names,
 // and styles.
+import avin.time
 import dev.avinlang.tui as tui
 
 import dev.avinlang.tui.{
@@ -19,9 +20,74 @@ paletteDetected()
   assertEq(detectColorMode(None, Some("xterm-256color")), Palette256)
   assertEq(detectColorMode(Some("yes"), Some("screen-256color")), Palette256)
   assertEq(detectColorMode(None, Some("xterm")), Basic16)
-  assertEq(detectColorMode(None, Some("dumb")), Basic16)
   assertEq(detectColorMode(None, None), Basic16)
   assertEq(detectColorMode(Some(""), Some("")), Basic16)
+
+@test("a NO_COLOR set and not empty, and a TERM of dumb, are no colour, whatever else says")
+noColorDetected()
+  assertEq(detectColorMode(Some("truecolor"), Some("xterm-256color"), Some("1")), tui.NoColor)
+  assertEq(detectColorMode(None, Some("xterm"), Some("yes")), tui.NoColor)
+  assertEq(detectColorMode(None, None, Some("0")), tui.NoColor)
+  assertEq(detectColorMode(None, Some("dumb")), tui.NoColor)
+  assertEq(detectColorMode(Some("truecolor"), Some("dumb"), None), tui.NoColor)
+  assertEq(tui.isDumb(Some("dumb")), true)
+  assertEq(tui.isDumb(Some("xterm")), false)
+  assertEq(tui.isDumb(None), false)
+
+@test("an empty NO_COLOR is no request: colour steps down from true colour to 256 to 16")
+colorStepsDown()
+  assertEq(detectColorMode(Some("truecolor"), Some("xterm-256color"), Some("")), TrueColor)
+  assertEq(detectColorMode(None, Some("tmux-256color"), Some("")), Palette256)
+  assertEq(detectColorMode(None, Some("screen-256color"), None), Palette256)
+  assertEq(detectColorMode(None, Some("screen"), None), Basic16)
+  assertEq(detectColorMode(None, Some("vt100"), None), Basic16)
+
+@test("with no colour every colour is the terminal's own and the attributes stay")
+noColorReduces()
+  assertEq(tui.reduce(tui.Rgb(255, 0, 0), tui.NoColor), tui.Default)
+  assertEq(tui.reduce(tui.Indexed(200), tui.NoColor), tui.Default)
+  assertEq(tui.reduce(tui.Basic(1), tui.NoColor), tui.Default)
+  val p = Style.plain()
+  assertEq(tui.sgr(p, Style.fg(tui.Rgb(255, 0, 0)), tui.NoColor), "")
+  assertEq(tui.sgr(p, Style.fg(tui.Basic(2)).withBg(tui.Indexed(17)).with(Bold), tui.NoColor), "\u{1b}[1m")
+  assertEq(tui.sgr(p, p.withBg(tui.Red).with(tui.Reverse), tui.NoColor), "\u{1b}[7m")
+
+@test("a table's headings and selected row differ from its other rows by attributes, not colour alone")
+tableNeedsNoColor()
+  val table = tui.Table([tui.Column("name", 0)])
+  table.select(1, 3)
+  val g = tui.Grid(10, 4)
+  table.draw(g, g.area(), [["a"], ["b"], ["c"]])
+  val plain = g(0, 1).style.attrs
+  assertEq(g(0, 0).style.attrs & (Bold | tui.Reverse) != plain & (Bold | tui.Reverse), true)
+  assertEq(g(0, 2).style.attrs & tui.Reverse != 0, true)
+  assertEq(plain & tui.Reverse, 0)
+  val bytes = tui.Renderer(tui.NoColor).render(g)
+  assert(bytes.contains("\u{1b}[7m"), "the selected row in reverse with no colour")
+  assert(!sendsColor(bytes), s"no colour sent: $bytes")
+
+// Whether `bytes` hold an SGR parameter that sets a colour: 30–49 or 90–107, alone or after another.
+private sendsColor(bytes: string) -> bool
+  for lead in ["\u{1b}[", ";"]
+    for code in 30 ..< 50
+      if bytes.contains(s"$lead${code}m") || bytes.contains(s"$lead$code;") then return true
+    for code in 90 ..< 108
+      if bytes.contains(s"$lead${code}m") || bytes.contains(s"$lead$code;") then return true
+  false
+
+@test("the size of a terminal that answers none is COLUMNS and LINES, or 80 by 24")
+fallbackSize()
+  assertEq(tui.fallbackSize(None, None), (80, 24))
+  assertEq(tui.fallbackSize(Some("132"), Some("43")), (132, 43))
+  assertEq(tui.fallbackSize(Some(" 100 "), None), (100, 24))
+  assertEq(tui.fallbackSize(Some("0"), Some("-5")), (80, 24))
+  assertEq(tui.fallbackSize(Some("wide"), Some("")), (80, 24))
+
+@test("the escape delay is 25 ms unless asked for otherwise; glyphs come from the locale unless given")
+escapeDelayOption()
+  assertEq(tui.Options().escapeDelay, time.millis(25))
+  assertEq(tui.Options(escapeDelay = time.millis(50)).escapeDelay, time.millis(50))
+  assertEq(tui.Options().glyphs, None)
 
 @test("the mouse is reported only when asked for; bracketed paste is on by default")
 optionsDefaults()

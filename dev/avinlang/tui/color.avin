@@ -8,6 +8,9 @@ data ColorMode
   Palette256
   // The sixteen basic colours.
   Basic16
+  // No colour: every colour is the terminal's own, and only the attributes (bold, reverse and the
+  // rest) set text apart.
+  NoColor
 
 // The red, green and blue the sixteen basic colours have in xterm's default palette, which is what a
 // colour is matched against when it is brought down to sixteen.
@@ -20,8 +23,10 @@ private val basicRgb: Array[int] = [
 private val cubeLevels: Array[int] = [0, 95, 135, 175, 215, 255]
 
 // The colour `c` as the terminal in `mode` can show it: unchanged where it can, the nearest otherwise.
-// `Default` and the basic colours are shown by every terminal.
+// `Default` and the basic colours are shown by every terminal that shows colour; in `NoColor` every
+// colour is `Default`.
 reduce(c: Color, mode: ColorMode) -> Color
+reduce(_, NoColor) = Default
 reduce(Default, _) = Default
 reduce(Basic(n), _) = Basic(n)
 reduce(c, TrueColor) = c

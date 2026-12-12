@@ -248,8 +248,13 @@ In raw mode Ctrl-C is a key like any other.
 
 A program that ends with the terminal open, by `exit` or by a trap, gets all of it back: `open`
 registers an exit hook that writes the leave sequence and restores the mode, and `close` cancels it.
-Frames go to standard output, so `open` fails where standard input or standard output is not a
-terminal.
+Frames go to standard output, so `open` fails at once, writing nothing, where standard input or
+standard output is not a terminal, or `TERM` is `dumb`.
+
+Colour follows the environment: `NO_COLOR` (set and not empty) turns it off, then `COLORTERM`
+(`truecolor`, `24bit`) and `TERM` (`*256color`) step from true colour down to 16. A locale that is
+not UTF-8 (`LC_ALL`, then `LC_CTYPE`, then `LANG`) draws borders, blocks, marks and the ellipsis in
+ASCII (`+-|`, `#`, `...`). A lone Escape is told from a sequence after `Options.escapeDelay` (25 ms).
 
 ## Tests
 

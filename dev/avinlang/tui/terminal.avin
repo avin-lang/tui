@@ -34,10 +34,6 @@ private windowSize(fd: int) -> Option[WindowSize]
 private val InputFd: int = 0
 private val OutputFd: int = 1
 
-// How long the rest of an escape sequence may take to follow its escape byte before the escape is
-// taken as the Escape key.
-private val EscapeDelay: avin.time.Duration = time.millis(25)
-
 // The longest a wait for input goes without looking at the signals.
 private val SignalSlice: avin.time.Duration = time.millis(50)
 
@@ -52,7 +48,13 @@ data Options(
   // Bracket pasted text, so a paste arrives as one `Paste` event rather than as keys.
   paste: bool = true,
   // The colours to draw in; `None` asks the environment (`detectColorMode`).
-  colors: Option[ColorMode] = None)
+  colors: Option[ColorMode] = None,
+  // The characters to draw in; `None` asks the locale (`detectGlyphs`). Frames come in these glyphs.
+  glyphs: Option[Glyphs] = None,
+  // How long the rest of an escape sequence may take to follow its escape byte before the escape is
+  // taken as the Escape key. Longer suits a slow link that splits sequences; shorter makes Escape
+  // quicker.
+  escapeDelay: avin.time.Duration = time.millis(25))
 
 // What a terminal is put back into on the way out, written in one piece.
 private leaveSequence(o: Options) -> string
@@ -71,13 +73,27 @@ private enterSequence(o: Options) -> string
   if o.mouse then out.write("\u{1b}[?1000h\u{1b}[?1002h\u{1b}[?1006h")
   out.text
 
-// The colours a terminal shows, as its environment says: `COLORTERM` of `truecolor` or `24bit` is any
-// colour, a `TERM` naming `256color` is the palette, and anything else the sixteen. `NO_COLOR` does
-// not change it: a full-screen program's colours are part of what it draws.
-detectColorMode(colorTerm: Option[string], term: Option[string]) -> ColorMode
+// The colours a terminal shows, as its environment says, stepping down from the most: a `NO_COLOR` that
+// is set and not empty (https://no-color.org) and a `TERM` of `dumb` are no colour; `COLORTERM` of
+// `truecolor` or `24bit` is any colour, a `TERM` naming `256color` is the palette, and anything else
+// the sixteen.
+detectColorMode(colorTerm: Option[string], term: Option[string], noColor: Option[string] = None) -> ColorMode
+  if noColor.getOrElse("") != "" || isDumb(term) then return NoColor
   val ct = colorTerm.getOrElse("").toLower
   if ct == "truecolor" || ct == "24bit" then return TrueColor
   if term.getOrElse("").contains("256color") then Palette256 else Basic16
+
+// Whether `TERM` names a terminal that cannot move its cursor: `dumb`, which no full-screen program
+// can draw on.
+isDumb(term: Option[string]) -> bool = term.getOrElse("") == "dumb"
+
+// The size a terminal is taken to be when it answers no size, or a size of nothing (a serial line, and
+// some ptys, answer 0 by 0): `COLUMNS` and `LINES` where they are whole numbers above 0, and 80 by 24
+// otherwise.
+fallbackSize(columns: Option[string], lines: Option[string]) -> (int, int) =
+  (positive(columns).getOrElse(80), positive(lines).getOrElse(24))
+
+private positive(text: Option[string]) -> Option[int] = text.flatMap(t -> t.trim.toIntOption()).filter(n -> n > 0)
 
 // A terminal held in raw mode on the alternate screen, from `open` until `close`.
 //
@@ -94,7 +110,7 @@ detectColorMode(colorTerm: Option[string], term: Option[string]) -> ColorMode
 // Keys arrive with Ctrl-C as a key like any other, raw mode having turned the terminal's signals off,
 // so a program decides what Ctrl-C does. A `Terminate`, `Hangup` or `Interrupt` sent from outside
 // arrives as a `Stop` event, and so does the end of the input.
-class Terminal(val options: Options, val colorMode: ColorMode, private val hook: ExitHook)
+class Terminal(val options: Options, val colorMode: ColorMode, val glyphs: Glyphs, private val hook: ExitHook)
   private val decoder = Decoder()
   private val renderer = Renderer(colorMode)
   private val resized: Watch = watchOrFail(signal.WindowChange)
@@ -111,8 +127,8 @@ class Terminal(val options: Options, val colorMode: ColorMode, private val hook:
   width() -> int = cols
   height() -> int = rows
 
-  // A blank grid the size of the terminal, to draw the next frame into.
-  frame() -> Grid = Grid(cols, rows)
+  // A blank grid the size of the terminal, in its glyphs, to draw the next frame into.
+  frame() -> Grid = Grid(cols, rows, glyphs)
 
   // Draws `g` by difference from the last frame, in one write.
   present(g: Grid) -> Result[unit, IoError]
@@ -140,7 +156,7 @@ class Terminal(val options: Options, val colorMode: ColorMode, private val hook:
         if w.take() then return Some(Stop(w.signal()))
       if decoder.hasPending()
         // Part of a sequence: the rest follows at once or not at all.
-        if !waitAndRead(EscapeDelay)
+        if !waitAndRead(options.escapeDelay)
           decoder.flush() match
             Some(e) -> return Some(e)
             None -> ()
@@ -160,13 +176,17 @@ class Terminal(val options: Options, val colorMode: ColorMode, private val hook:
     flush()
     leaveRaw()
 
-  // Asks the terminal its size.
+  // Asks the terminal its size; one that answers none, or nothing by nothing, is taken to be
+  // `fallbackSize`.
   private measure()
     windowSize(InputFd) match
-      Some(s) ->
+      Some(s) if s.cols > 0 && s.rows > 0 ->
         cols = s.cols
         rows = s.rows
-      None -> ()
+      _ ->
+        val (c, r) = fallbackSize(process.env("COLUMNS"), process.env("LINES"))
+        cols = c
+        rows = r
 
   // Waits at most `limit` for input and reads what there is, answering whether anything arrived.
   // The end of the input, or a read that fails, marks the terminal closed.
@@ -187,8 +207,8 @@ class Terminal(val options: Options, val colorMode: ColorMode, private val hook:
 
 object Terminal
   // Puts the terminal on standard input into raw mode and onto the alternate screen, and answers it.
-  // Frames are written to standard output. Fails where standard input or standard output is not a
-  // terminal. An exit hook puts the terminal back if the program ends, by `exit` or a trap, with it
+  // Frames are written to standard output. Fails at once, having written nothing, where standard
+  // input or standard output is not a terminal, or `TERM` is `dumb`. An exit hook puts the terminal back if the program ends, by `exit` or a trap, with it
   // open.
   open(options: Options = Options()) -> Result[Terminal, IoError]
     if !isTerminal(InputFd) then return Err(
@@ -197,13 +217,22 @@ object Terminal
     if !isTerminal(OutputFd) then return Err(
       IoError(io.Other("not a terminal"), "open the terminal on", "standard output")
     )
+    val term = process.env("TERM")
+    if isDumb(term) then return Err(
+      IoError(io.Other("a dumb terminal cannot move its cursor"), "open the terminal on", "TERM=dumb")
+    )
     if !enterRaw() then return Err(
       IoError(io.Other("cannot be put into raw mode"), "open the terminal on", "standard input")
     )
-    val mode = options.colors.getOrElse(detectColorMode(process.env("COLORTERM"), process.env("TERM")))
+    val mode = options.colors.getOrElse(
+      detectColorMode(process.env("COLORTERM"), term, process.env("NO_COLOR"))
+    )
+    val glyphs = options.glyphs.getOrElse(
+      detectGlyphs(process.env("LC_ALL"), process.env("LC_CTYPE"), process.env("LANG"))
+    )
     val leave = leaveSequence(options)
     val hook = process.onExit(() -> restoreScreen(leave))
-    val t = Terminal(options, mode, hook)
+    val t = Terminal(options, mode, glyphs, hook)
     t.measure()
     print(enterSequence(options))
     flush()

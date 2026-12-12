@@ -107,17 +107,11 @@ private class Wrapper(val width: int, val out: Builder[string, Vector[string]])
     first = false
 
 // `text` with `…` at its end inside `width` columns: as much of it as fits in `width - 1` columns,
-// then the ellipsis. For a last line that stands for more text than is shown.
-withEllipsis(text: string, width: int) -> string
+// then the ellipsis. For a last line that stands for more text than is shown. In `Ascii` glyphs the
+// ellipsis is `...`, as `fitted` has it.
+withEllipsis(text: string, width: int, glyphs: Glyphs = Unicode) -> string
   if width <= 0 then return ""
-  val out = StringWriter()
-  var used = 0
-  for c in clusters(text)
-    if used + c.width > width - 1 then break
-    out.write(c.text)
-    used += c.width
-  out.write("…")
-  out.text
+  cutWith(text, width, glyphs)
 
 // A piece of text and the style it is drawn in; `None` takes the style of what it is drawn in, the
 // row of a table it is a cell of, say.
@@ -140,11 +134,11 @@ impl Grid
     val lines = overflow match
       Wrap -> wrap(text, r.w)
       WrapChars -> wrapChars(text, r.w)
-      Ellipsis -> text.split("\n").map(l -> fitted(l, r.w)).toVector
+      Ellipsis -> text.split("\n").map(l -> fitted(l, r.w, glyphs)).toVector
     val c = r.intersect(clip)
     val shown = minOf(lines.length, maxOf(r.h, 0))
     for k in 0 ..< shown
-      val line = if k == shown - 1 && shown < lines.length then withEllipsis(lines(k), r.w) else lines(k)
+      val line = if k == shown - 1 && shown < lines.length then withEllipsis(lines(k), r.w, glyphs) else lines(k)
       val lw = textWidth(line)
       val before = if align < 0 || lw >= r.w then 0 else if align == 0 then (r.w - lw) / 2 else r.w - lw
       self.text(r.x + before, r.y + k, line, style, c)
@@ -244,6 +238,6 @@ impl Grid
     val n = minOf(pairs.length, r.h)
     for k in 0 ..< n
       val (label, value) = pairs(k)
-      text(r.x, r.y + k, fitted(label, r.w), labelStyle, c)
-      if valueX < r.right() then text(valueX, r.y + k, fitted(value, r.right() - valueX), valueStyle, c)
+      text(r.x, r.y + k, fitted(label, r.w, glyphs), labelStyle, c)
+      if valueX < r.right() then text(valueX, r.y + k, fitted(value, r.right() - valueX, glyphs), valueStyle, c)
     n
