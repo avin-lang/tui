@@ -2,8 +2,8 @@ module tests
 
 // The modal stack: where a modal is drawn and how, which events it takes, and the two modals tui has.
 import dev.avinlang.tui.{
-  Bold, Char, Confirm, Drag, Escape, Grid, KeyPress, MessageBox, ModalStack, Mouse, MouseEvent, Press, Rect, Red, Resize,
-  Stop, Style
+  Bold, Char, Confirm, Drag, Escape, Grid, KeyPress, MessageBox, ModalStack, Mouse, MouseEvent, Press, Rect, Red,
+  Resize, Stop, Style
 }
 
 @test("an empty stack takes no event and draws nothing")
@@ -101,9 +101,12 @@ modalConfirmDetails()
   assertEq(
     rows(g),
     [
-      " ╭─Kill job 7?───────────────────────╮  ", " │ label    nightly                  │  ",
-      " │ command  make -j4 test-everything │  ", " │                                   │  ",
-      " │ y yes  n no                       │  ", " ╰───────────────────────────────────╯  ",
+      " ╭─Kill job 7?───────────────────────╮  ",
+      " │ label    nightly                  │  ",
+      " │ command  make -j4 test-everything │  ",
+      " │                                   │  ",
+      " │ y yes  n no                       │  ",
+      " ╰───────────────────────────────────╯  ",
       "                                        "
     ]
   )
@@ -163,11 +166,17 @@ modalConfirmLow()
   // one row short: the blank row goes
   val four = Grid(20, 6)
   m.draw(four, four.area())
-  assertEq((1 ..< 5).map(y -> four.rowText(y).trim).toVector, ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│ y yes  n no │"])
+  assertEq(
+    (1 ..< 5).map(y -> four.rowText(y).trim).toVector,
+    ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│ y yes  n no │"]
+  )
   // two short: the last detail goes too
   val three = Grid(20, 5)
   m.draw(three, three.area())
-  assertEq((1 ..< 4).map(y -> three.rowText(y).trim).toVector, ["│ Sure?       │", "│ one  1      │", "│ y yes  n no │"])
+  assertEq(
+    (1 ..< 4).map(y -> three.rowText(y).trim).toVector,
+    ["│ Sure?       │", "│ one  1      │", "│ y yes  n no │"]
+  )
   // one row inside: the answers alone
   val one = Grid(20, 3)
   m.draw(one, one.area())

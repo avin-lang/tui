@@ -2,8 +2,7 @@ module tests
 
 // Segmented gauges: how the cells are shared out against a budget, and how the gauge is drawn.
 import dev.avinlang.tui.{
-  Blue, BrightBlack, Cyan, Green, Grid, Magenta, Rect, Red, Segment, Style, Yellow, gaugeCells,
-  gaugeBars, gaugeEighths
+  Blue, BrightBlack, Cyan, Green, Grid, Magenta, Rect, Red, Segment, Style, Yellow, gaugeCells, gaugeBars, gaugeEighths
 }
 
 @test("segments take their share of the budget, laid end to end")
@@ -319,7 +318,10 @@ gaugeBarsTinySegment()
   // the gauge rounds to a cell, so a tiny segment after it still gets its own
   assertEq(gaugeBars(10, [Segment(0.06, s), Segment(0.01, s)], 1.0), [1, 1])
   // amounts of nothing, negative or not a number take no cell
-  assertEq(gaugeBars(10, [Segment(5.0, s), Segment(0.0, s), Segment(-1.0, s), Segment(0.0 / 0.0, s)], 10.0), [5, 0, 0, 0])
+  assertEq(
+    gaugeBars(10, [Segment(5.0, s), Segment(0.0, s), Segment(-1.0, s), Segment(0.0 / 0.0, s)], 10.0),
+    [5, 0, 0, 0]
+  )
 
 @test("a bars gauge never takes more cells than its width")
 gaugeBarsCapped()

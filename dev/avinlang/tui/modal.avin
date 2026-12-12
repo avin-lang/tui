@@ -137,7 +137,10 @@ class Confirm(
         widest = maxOf(widest, textWidth(line))
     widest = maxOf(widest, detailsWidth())
     val w = minOf(widest + 2, maxWidth)
-    (w, minOf(questionLines(maxOf(w - 2, 1)) + details.length + (if above(maxOf(w - 2, 1)) > 0 then 2 else 1), maxHeight))
+    (
+      w,
+      minOf(questionLines(maxOf(w - 2, 1)) + details.length + (if above(maxOf(w - 2, 1)) > 0 then 2 else 1), maxHeight)
+    )
 
   override draw(g: Grid, r: Rect)
     val inside = r.pad(1, 0)
@@ -152,7 +155,14 @@ class Confirm(
     val blank = if details.nonEmpty && free > details.length then 1 elif details.isEmpty && asked > 0 && free > 0 then 1 else 0
     val shown = minOf(details.length, free - blank)
     if shown > 0
-      g.labelValues(Rect(inside.x, inside.y + asked, inside.w, shown), details.take(shown), labelStyle, style, 2, inside)
+      g.labelValues(
+        Rect(inside.x, inside.y + asked, inside.w, shown),
+        details.take(shown),
+        labelStyle,
+        style,
+        2,
+        inside
+      )
     // too narrow for the words, the keys alone: `y  n`
     val whole = answersWidth() <= inside.w
     val yesWord = if whole then yes else ""
@@ -200,7 +210,9 @@ class Confirm(
   private answersWidth() -> int = hintWidth("y", yes) + AnswerGap + hintWidth("n", no)
 
   // The columns one answer takes: its key, and a blank and its word when it has one.
-  private hintWidth(key: string, word: string) -> int = textWidth(key) + (if word.isEmpty then 0 else 1 + textWidth(word))
+  private hintWidth(key: string, word: string) -> int = textWidth(key) + (
+    if word.isEmpty then 0 else 1 + textWidth(word)
+  )
 
   // The columns the details take: the widest label, the gap, and the widest value; 0 for none.
   private detailsWidth() -> int
