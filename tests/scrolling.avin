@@ -1,0 +1,319 @@
+module tests
+
+// The renderer's scrolling and synchronized output, checked on a model of a terminal that applies the
+// bytes: rows that moved are scrolled rather than drawn again, only when that is fewer bytes; every
+// frame that writes anything is wrapped in mode 2026 and leaves the whole screen as the scroll region;
+// and what the terminal ends up showing is always exactly the new grid.
+import dev.avinlang.tui as tui
+
+import dev.avinlang.tui.{Basic, Cluster, Default, Grid, Indexed, Renderer, Rgb, Style, SyncBegin, SyncEnd}
+
+import dev.avinlang.tui.TrueColor
+
+// A terminal of `width` by `height` that applies what a renderer writes: text, cursor movement, SGR,
+// clearing, scroll regions, scrolling up and down, inserting and deleting lines, and synchronized
+// output. Anything else it is sent fails the test, as does text written past the right edge.
+class Screen(val width: int, val height: int)
+  val cells: Grid = Grid(width, height)
+  var x = 0
+  var y = 0
+  var style: Style = Style.plain()
+  var top = 0
+  var bottom = height - 1
+  var synced = false
+
+  // Applies `bytes`, as a terminal would.
+  apply(bytes: string)
+    var i = 0
+    while i < bytes.byteLength
+      if int(bytes.byteAt(i)) == 0x1b
+        assertEq(int(bytes.byteAt(i + 1)), int('['))
+        var j = i + 2
+        while int(bytes.byteAt(j)) < 0x40 || int(bytes.byteAt(j)) > 0x7e
+          j += 1
+        control(bytes.slice(i + 2, j), bytes.slice(j, j + 1))
+        i = j + 1
+      else
+        var end = bytes.indexOf("\u{1b}", i)
+        if end < 0 then end = bytes.byteLength
+        for c in tui.clusters(bytes.slice(i, end))
+          if x >= width then fail(s"text written past the edge of row $y")
+          x += cells.put(x, y, c, style)
+        i = end
+
+  private control(params: string, code: string)
+    if params.startsWith("?")
+      assertEq(params, "?2026")
+      if code == "h"
+        assert(!synced, "synchronized output begun twice")
+        synced = true
+      else
+        assertEq(code, "l")
+        assert(synced, "synchronized output ended without beginning")
+        synced = false
+      return
+    val n = if params.isEmpty || params.contains(";") then 1 else params.toInt()
+    if code == "H"
+      val parts = params.split(";")
+      y = if params.isEmpty || parts(0).isEmpty then 0 else parts(0).toInt() - 1
+      x = if parts.length < 2 then 0 else parts(1).toInt() - 1
+    elif code == "C"
+      x = min(x + n, width - 1)
+    elif code == "D"
+      x = max(min(x, width - 1) - n, 0)
+    elif code == "J"
+      assertEq(params, "2")
+      cells.fill(0, 0, width, height, uncovered())
+    elif code == "m"
+      sgrParams(params)
+    elif code == "r"
+      val parts = params.split(";")
+      top = if params.isEmpty then 0 else parts(0).toInt() - 1
+      bottom = if params.isEmpty then height - 1 else parts(1).toInt() - 1
+      assert(top < bottom, s"a scroll region of rows $top to $bottom")
+      x = 0
+      y = 0
+    elif code == "S"
+      scroll(top, bottom, n)
+    elif code == "T"
+      scroll(top, bottom, -n)
+    elif code == "M"
+      assert(top <= y && y <= bottom, "lines deleted outside the scroll region")
+      scroll(y, bottom, n)
+      x = 0
+    elif code == "L"
+      assert(top <= y && y <= bottom, "lines inserted outside the scroll region")
+      scroll(y, bottom, -n)
+      x = 0
+    else
+      fail(s"an escape the model does not know: $params$code")
+
+  // Moves rows `from` to `to` up by `n`, or down by `-n`, uncovering blanks in the current
+  // background.
+  private scroll(from: int, to: int, n: int)
+    if n > 0
+      for row in from ..< to + 1
+        if row + n <= to then cells.copyRow(row + n, row) else cells.fill(0, row, width, 1, uncovered())
+    else
+      var row = to
+      while row >= from
+        if row + n >= from then cells.copyRow(row + n, row) else cells.fill(0, row, width, 1, uncovered())
+        row -= 1
+
+  // What an erased or uncovered cell holds: a blank in the current background.
+  private uncovered() -> Style = Style(Default, style.bg, 0)
+
+  private sgrParams(params: string)
+    val p = params.split(";")
+    var k = 0
+    while k < p.length
+      val c = if p(k).isEmpty then 0 else p(k).toInt()
+      if c == 0 then style = Style.plain()
+      elif c == 1 || c == 2 || c == 3 || c == 4 || c == 7 then style = style.with(attribute(c))
+      elif c == 22 then style = style.without(tui.Bold | tui.Dim)
+      elif c == 23 then style = style.without(tui.Italic)
+      elif c == 24 then style = style.without(tui.Underline)
+      elif c == 27 then style = style.without(tui.Reverse)
+      elif c == 39 then style = style.withFg(Default)
+      elif c == 49 then style = style.withBg(Default)
+      elif 30 <= c && c <= 37 then style = style.withFg(Basic(c - 30))
+      elif 40 <= c && c <= 47 then style = style.withBg(Basic(c - 40))
+      elif 90 <= c && c <= 97 then style = style.withFg(Basic(c - 90 + 8))
+      elif 100 <= c && c <= 107 then style = style.withBg(Basic(c - 100 + 8))
+      elif c == 38 || c == 48
+        val color =
+          if p(k + 1) == "5" then Indexed(p(k + 2).toInt())
+          else Rgb(p(k + 2).toInt(), p(k + 3).toInt(), p(k + 4).toInt())
+        k += if p(k + 1) == "5" then 2 else 4
+        style = if c == 38 then style.withFg(color) else style.withBg(color)
+      else
+        fail(s"an SGR code the model does not know: $c")
+      k += 1
+
+  // Fails unless the screen shows exactly `g`, between frames: synchronized output ended, the whole
+  // screen the scroll region, and the style reset.
+  showsExactly(g: Grid)
+    assert(!synced, "a frame left synchronized output on")
+    assertEq(top, 0)
+    assertEq(bottom, height - 1)
+    assertEq(style, Style.plain())
+    for row in 0 ..< height
+      for col in 0 ..< width
+        if cells(col, row) != g(col, row)
+          fail(s"($col, $row) shows ${cells(col, row)}, not ${g(col, row)}; row: '${cells.rowText(row)}'")
+
+private attribute(c: int) -> int =
+  if c == 1 then tui.Bold
+  elif c == 2 then tui.Dim
+  elif c == 3 then tui.Italic
+  elif c == 4 then tui.Underline
+  else tui.Reverse
+
+private min(a: int, b: int) -> int = if a < b then a else b
+private max(a: int, b: int) -> int = if a > b then a else b
+
+// A renderer drawing on a model screen: each frame is checked to leave the screen showing it.
+class Drawn(val width: int, val height: int, val scrolling: bool = true)
+  val renderer: Renderer = Renderer(TrueColor, scrolling)
+  val screen: Screen = Screen(width, height)
+
+  // Draws `g`, checks the screen shows it, and answers the bytes the frame took.
+  frame(g: Grid) -> string
+    val bytes = renderer.render(g)
+    if bytes.nonEmpty
+      assert(bytes.startsWith(SyncBegin) && bytes.endsWith(SyncEnd), "a frame without its wrapper")
+    screen.apply(bytes)
+    screen.showsExactly(g)
+    bytes
+
+// A list of `h` rows, `w` wide, showing items `first` onwards, each row different; with `header`, row
+// 0 is a header and the last row a footer that never move.
+listGrid(w: int, h: int, first: int, header: bool = false) -> Grid
+  val g = Grid(w, h)
+  val fixed = if header then 1 else 0
+  for row in fixed ..< h - fixed
+    item(g, row, first + row - fixed)
+  if header
+    write(g, 0, 0, "PID   NAME                 CPU", Style(Default, Basic(4), tui.Bold))
+    write(g, 0, h - 1, "q quit  / filter", Style.fg(Basic(2)))
+  g
+
+// Writes item `n` along row `row`.
+item(g: Grid, row: int, n: int)
+  write(g, 0, row, s"${1000 + n}  process-$n", Style.plain())
+  write(g, 24, row, s"${n % 97}.${n % 10}%", Style.fg(Rgb(200, n % 256, 40)))
+
+// The bytes one row of item `n` takes to draw on its own, at most.
+rowBytes(w: int, n: int) -> int
+  val one = Drawn(w, 1)
+  val g = Grid(w, 1)
+  item(g, 0, n)
+  one.frame(g).byteLength
+
+// The frames each renderer writes for `frames` in order, after the first: the bytes with scrolling
+// and without, each checked on its own model screen.
+private compare(w: int, h: int, frames: Vector[Grid]) -> (int, int)
+  val on = Drawn(w, h)
+  val off = Drawn(w, h, false)
+  var withScroll = 0
+  var without = 0
+  var i = 0
+  for g in frames
+    val a = on.frame(g).byteLength
+    val b = off.frame(g).byteLength
+    if i > 0
+      withScroll += a
+      without += b
+    i += 1
+  (withScroll, without)
+
+@test("a 40-row list scrolled by one costs about one row, not forty")
+scrollByOne()
+  val d = Drawn(60, 40)
+  d.frame(listGrid(60, 40, 0))
+  val bytes = d.frame(listGrid(60, 40, 1))
+  assert(bytes.contains("\u{1b}[S") && !bytes.contains(";40r"), s"no whole-screen scroll in $bytes")
+  assert(bytes.byteLength <= rowBytes(60, 40) + 20, s"${bytes.byteLength} bytes")
+  val (on, off) = compare(60, 40, Vector(listGrid(60, 40, 0), listGrid(60, 40, 1)))
+  assertEq(on, bytes.byteLength)
+  assert(off > 20 * on, s"without scrolling $off bytes, with $on")
+
+@test("a list scrolled between a fixed header and footer scrolls within a region, then restores it")
+scrollInRegion()
+  val d = Drawn(60, 40)
+  d.frame(listGrid(60, 40, 0, true))
+  val bytes = d.frame(listGrid(60, 40, 1, true))
+  assert(bytes.contains("\u{1b}[2;39r\u{1b}[S\u{1b}[r"), s"no region scroll in $bytes")
+  assert(bytes.byteLength <= rowBytes(60, 40) + 30, s"${bytes.byteLength} bytes")
+  val down = d.frame(listGrid(60, 40, 0, true))
+  assert(down.contains("\u{1b}[2;39r\u{1b}[T\u{1b}[r"), s"no region scroll down in $down")
+  val three = d.frame(listGrid(60, 40, 3, true))
+  assert(three.contains("\u{1b}[2;39r\u{1b}[3S\u{1b}[r"), s"no scroll by three in $three")
+  assert(three.byteLength <= 3 * rowBytes(60, 40) + 30, s"${three.byteLength} bytes")
+
+@test("a row inserted in the middle costs about one row, and so does a row deleted")
+insertRow()
+  val d = Drawn(60, 40)
+  val before = listGrid(60, 40, 0)
+  d.frame(before)
+  val inserted = Grid(60, 40)
+  for row in 0 ..< 40
+    if row < 20 then item(inserted, row, row)
+    elif row == 20 then item(inserted, row, 500)
+    else item(inserted, row, row - 1)
+  val bytes = d.frame(inserted)
+  assert(bytes.contains("\u{1b}[21H\u{1b}[L"), s"no insert in $bytes")
+  assert(bytes.byteLength <= rowBytes(60, 500) + 24, s"${bytes.byteLength} bytes")
+  val deleted = d.frame(before)
+  assert(deleted.contains("\u{1b}[M"), s"no delete in $deleted")
+  assert(deleted.byteLength <= rowBytes(60, 39) + 24, s"${deleted.byteLength} bytes")
+
+@test("a frame unchanged after a scroll is still no bytes")
+unchangedAfterScroll()
+  val d = Drawn(60, 40)
+  d.frame(listGrid(60, 40, 0))
+  d.frame(listGrid(60, 40, 1))
+  assertEq(d.frame(listGrid(60, 40, 1)), "")
+  d.frame(listGrid(60, 40, 2, true))
+  assertEq(d.frame(listGrid(60, 40, 2, true)), "")
+
+@test("a frame that changes completely, or moves rows where a scroll does not pay, costs no more")
+neverDearer()
+  val (a, b) = compare(60, 40, Vector(listGrid(60, 40, 0), listGrid(60, 40, 100)))
+  assertEq(a, b)
+  val swapped = Grid(60, 10)
+  for row in 0 ..< 10
+    item(swapped, row, (row + 5) % 10)
+  val (c, e) = compare(60, 10, Vector(listGrid(60, 10, 0), swapped))
+  assert(c <= e, s"$c with scrolling, $e without")
+  val tiny = Grid(4, 3)
+  write(tiny, 0, 0, "a")
+  write(tiny, 0, 1, "b")
+  val shifted = Grid(4, 3)
+  write(shifted, 0, 1, "a")
+  write(shifted, 0, 2, "b")
+  val (f, k) = compare(4, 3, Vector(tiny, shifted))
+  assert(f <= k, s"$f with scrolling, $k without")
+  val one = Grid(30, 3)
+  write(one, 0, 0, "a")
+  val (m, o) = compare(30, 3, Vector(listGrid(30, 3, 0), one))
+  assertEq(m, o)
+
+@test("each frame that writes anything has one balanced sync wrapper, and the region is restored")
+wrappers()
+  val d = Drawn(30, 12)
+  var n = 0
+  while n < 12
+    val bytes = d.frame(listGrid(30, 12, n * 7 % 5, n % 2 == 0))
+    if bytes.nonEmpty
+      assertEq(bytes.indexOf(SyncBegin, 1), -1)
+      assertEq(bytes.indexOf(SyncEnd), bytes.byteLength - SyncEnd.byteLength)
+    n += 1
+  val r = Renderer(TrueColor)
+  val first = r.render(listGrid(30, 12, 0))
+  assert(first.startsWith(SyncBegin + "\u{1b}[0m\u{1b}[H\u{1b}[2J"), "the first frame is wrapped")
+  assertEq(r.render(listGrid(30, 12, 0)), "")
+
+@test("the screen ends up showing exactly each new grid, through scrolls, inserts, styles and wide characters")
+modelFidelity()
+  val d = Drawn(20, 8)
+  var g = listGrid(20, 8, 0)
+  d.frame(g)
+  val steps = Vector(1, 3, 2, 0, 7, 6, 6, 40, 41, 39)
+  for s in steps
+    g = listGrid(20, 8, s, s % 3 == 0)
+    d.frame(g)
+  val wide = Grid(20, 8)
+  for row in 0 ..< 8
+    write(wide, 0, row, s"日本$row 語", Style(Default, Basic(row % 8), 0))
+  d.frame(wide)
+  val wider = Grid(20, 8)
+  for row in 0 ..< 8
+    write(wider, 0, row, s"日本${row + 1} 語", Style(Default, Basic((row + 1) % 8), 0))
+  d.frame(wider)
+  val blanks = Grid(20, 8)
+  write(blanks, 0, 3, "only")
+  d.frame(blanks)
+  val moved = Grid(20, 8)
+  write(moved, 0, 1, "only")
+  d.frame(moved)
