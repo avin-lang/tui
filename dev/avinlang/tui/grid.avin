@@ -78,6 +78,13 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
       out.write(cells(index(x, y)).text)
     out.text
 
+  // Copies row `from` over row `to`, cell for cell, as a terminal's scrolling moves a row. A whole
+  // row holds whole clusters, so the grid keeps its rule.
+  copyRow(from: int, to: int)
+    if from == to then return
+    for x in 0 ..< width
+      cells(index(x, to)) = cells(index(x, from))
+
   // Sets one cell, blanking the other half of any two-column cluster it cuts in two.
   private set(x: int, y: int, cell: Cell)
     val i = index(x, y)
