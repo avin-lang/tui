@@ -167,6 +167,13 @@ sizes()
   assertEq(parseSize("3X"), None)
   assertEq(parseSize("-1M"), None)
 
+@test("a size too large for a long is refused")
+hugeSizes()
+  assertEq(parseSize("1e30K"), None)
+  assertEq(parseSize("1e400"), None)
+  assertEq(parseSize("9999999999T"), None)
+  assertEq(parseSize("nanK"), None)
+
 val vmStatSample: string = """
 Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                                   813558.

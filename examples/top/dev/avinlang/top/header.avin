@@ -81,7 +81,8 @@ drawMeter(g: Grid, r: Rect, labelWidth: int, meter: (string, Vector[(real, Color
   var from = 0
   for (share, color) in parts
     sum += if share > 0.0 then share else 0.0
-    val upTo = minInt(int(sum * real(inner.w) + 0.5), inner.w)
+    val cells = sum * real(inner.w) + 0.5
+    val upTo = if cells < real(inner.w) then int(cells) else inner.w
     for i in from ..< upTo
       g.text(inner.x + i, r.y, "|", Style.fg(color).with(Bold), inner)
     if upTo > from then from = upTo
