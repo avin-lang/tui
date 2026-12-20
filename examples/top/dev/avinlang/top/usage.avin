@@ -20,7 +20,7 @@ usage(None, s) = Usage(CpuShare(0.0, 0.0), s.cores.map(_ -> CpuShare(0.0, 0.0)),
 usage(Some(b), s) =
   val gone = HashMap[long, Proc]() ++ b.procs.map(p -> (p.pid, p))
   val wall = s.at - b.at
-  val ticked = s.cores.nonEmpty && b.cores.length == s.cores.length
+  val ticked = s.cores.nonEmpty and b.cores.length == s.cores.length
   val cores = if ticked then b.cores.zip(s.cores).map(between) else s.cores.map(_ -> CpuShare(0.0, 0.0))
   var procs = HashMap[long, real]()
   var userSum: long = 0
@@ -48,7 +48,7 @@ private firstLook(procs: Vector[Proc]) -> Map[long, real] = HashMap[long, real](
 private grown(before: Option[Proc], p: Proc) -> (long, long)
   val system = maxOf(p.cpuTime - p.userTime, 0)
   before match
-    Some(b) if b.command == p.command && b.cpuTime <= p.cpuTime && b.userTime <= p.userTime ->
+    Some(b) if b.command == p.command and b.cpuTime <= p.cpuTime and b.userTime <= p.userTime ->
       val bs = maxOf(b.cpuTime - b.userTime, 0)
       (p.userTime - b.userTime, maxOf(system - bs, 0))
     _ -> (p.userTime, system)
@@ -80,6 +80,6 @@ private held(s: CpuShare) -> CpuShare
   val u = clamp01(s.user)
   CpuShare(u, minOfReal(clamp01(s.system), 1.0 - u))
 
-private clamp01(x: real) -> real = if x.isNaN || x <= 0.0 then 0.0 else if x > 1.0 then 1.0 else x
+private clamp01(x: real) -> real = if x.isNaN or x <= 0.0 then 0.0 else if x > 1.0 then 1.0 else x
 private minOfReal(a: real, b: real) -> real = if a < b then a else b
 private maxOf(a: long, b: long) -> long = if a > b then a else b

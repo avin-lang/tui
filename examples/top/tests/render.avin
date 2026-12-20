@@ -70,7 +70,7 @@ screen80()
 marks()
   val g = drawn(80, 24)
   assert(g(0, 5).style.has(Reverse))
-  assert(!g(0, 6).style.has(Reverse))
+  assert(not g(0, 6).style.has(Reverse))
   // CPU% is the third column: PID 7 wide, USER 9, a blank between each.
   assertEq(g(18, 4).style.bg, Cyan)
   assertEq(g(10, 4).style.bg, Default)
@@ -109,7 +109,7 @@ everySize()
     for h in [0, 1, 2, 3, 4, 5, 6, 10, 24]
       val g = drawn(w, h)
       assertEq(g.width, w)
-      if w >= 2 && h >= 1 then assert(g.rowText(h - 1).startsWith("F1".take(w)))
+      if w >= 2 and h >= 1 then assert(g.rowText(h - 1).startsWith("F1".take(w)))
 
 @test("a tiny screen shows what fits")
 tiny()

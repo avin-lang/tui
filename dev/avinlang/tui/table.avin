@@ -84,7 +84,7 @@ class Table(val columns: Vector[Column])
     val shown = Array.fill(n, true)
     var fixed = 0
     for c in columns
-      if !c.fit && c.width > 0 then fixed += c.width
+      if not c.fit and c.width > 0 then fixed += c.width
     // The flexible columns are fitted first, as if no fit column were there.
     loop
       var active = 0
@@ -92,12 +92,12 @@ class Table(val columns: Vector[Column])
       var last = -1
       for j in 0 ..< n
         val c = columns(j)
-        if shown(j) && !c.fit
+        if shown(j) and not c.fit
           active += 1
           if c.width <= 0
             mins += maxOf(c.min, 0)
             if c.min > 0 then last = j
-      if mins <= maxOf(width - fixed - (active - 1), 0) || last < 0 then break
+      if mins <= maxOf(width - fixed - (active - 1), 0) or last < 0 then break
       shown(last) = false
     // Then the fit columns, each its widest cell between its `min` and `max`, narrowed or left out,
     // the last first, until the flexible columns keep what they ask.
@@ -109,7 +109,7 @@ class Table(val columns: Vector[Column])
         else fitted(j) = minOf(maxOf(content(j), fitMin(c)), cap(c))
     var j = n - 1
     while j >= 0
-      if columns(j).fit && shown(j)
+      if columns(j).fit and shown(j)
         val over = taken(shown, fitted, fixed) - width
         if over <= 0 then break
         if fitted(j) - over >= fitMin(columns(j)) then fitted(j) -= over
@@ -127,36 +127,36 @@ class Table(val columns: Vector[Column])
     // shared again among the others.
     var rest = spare
     for k in 0 ..< n
-      if shown(k) && flexible(columns(k)) then rest -= maxOf(columns(k).min, 0)
+      if shown(k) and flexible(columns(k)) then rest -= maxOf(columns(k).min, 0)
     rest = maxOf(rest, 0)
     val held = Array.fill(n, false)
     val share = Array.fill(n, 0)
     loop
       var weights = 0
       for k in 0 ..< n
-        if shown(k) && flexible(columns(k)) && !held(k) then weights += maxOf(columns(k).flex, 0)
+        if shown(k) and flexible(columns(k)) and not held(k) then weights += maxOf(columns(k).flex, 0)
       var seen = 0
       var given = 0
       for k in 0 ..< n
         val c = columns(k)
-        if shown(k) && flexible(c) && !held(k)
+        if shown(k) and flexible(c) and not held(k)
           val w = maxOf(c.flex, 0)
           seen += w
-          share(k) = if weights == 0 || w == 0 then 0 else if seen == weights then rest - given else rest * w / weights
+          share(k) = if weights == 0 or w == 0 then 0 else if seen == weights then rest - given else rest * w / weights
           given += share(k)
       var again = false
       for k in 0 ..< n
         val c = columns(k)
-        if shown(k) && flexible(c) && !held(k) && maxOf(c.min, 0) + share(k) > cap(c)
+        if shown(k) and flexible(c) and not held(k) and maxOf(c.min, 0) + share(k) > cap(c)
           held(k) = true
           share(k) = cap(c) - maxOf(c.min, 0)
           rest -= share(k)
           again = true
-      if !again then break
+      if not again then break
     val out = Vector.newBuilder[int]()
     for k in 0 ..< n
       val c = columns(k)
-      if !shown(k) then out.addOne(-1)
+      if not shown(k) then out.addOne(-1)
       else if c.fit then out.addOne(fitted(k))
       else if c.width > 0 then out.addOne(c.width)
       else out.addOne(maxOf(c.min, 0) + share(k))
@@ -192,10 +192,10 @@ class Table(val columns: Vector[Column])
     val visible = maxOf(r.h - top, 0)
     if selected >= 0
       if selected < offset then offset = selected
-      if visible > 0 && selected >= offset + visible then offset = selected - visible + 1
+      if visible > 0 and selected >= offset + visible then offset = selected - visible + 1
     if offset > maxOf(count - visible, 0) then offset = maxOf(count - visible, 0)
     if offset < 0 then offset = 0
-    val bar = if count > visible && visible > 0 && r.w >= 2 then scrollbar else None
+    val bar = if count > visible and visible > 0 and r.w >= 2 then scrollbar else None
     val body = bar match
       Some(_) -> Rect(r.x, r.y, r.w - 1, r.h)
       None -> r
@@ -226,7 +226,7 @@ class Table(val columns: Vector[Column])
       x += ws(j) + 1
 
 // Whether `c` takes a share of the room the others leave.
-private flexible(c: Column) -> bool = !c.fit && c.width <= 0
+private flexible(c: Column) -> bool = not c.fit and c.width <= 0
 
 // The fewest columns a fit column is drawn in.
 private fitMin(c: Column) -> int = maxOf(c.min, 1)

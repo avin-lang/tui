@@ -28,7 +28,7 @@ psLines()
   assertEq(ps(1).cpuTime, 47)
   assertEq(ps(1).userTime, 45)
   assert(ps(1).isRunning())
-  assert(!ps(1).isZombie())
+  assert(not ps(1).isZombie())
 
 @test("a command with spaces keeps them")
 psSpaces()

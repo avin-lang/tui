@@ -29,7 +29,7 @@ class Screen(val width: int, val height: int)
       if int(bytes.byteAt(i)) == 0x1b
         assertEq(int(bytes.byteAt(i + 1)), int('['))
         var j = i + 2
-        while int(bytes.byteAt(j)) < 0x40 || int(bytes.byteAt(j)) > 0x7e
+        while int(bytes.byteAt(j)) < 0x40 or int(bytes.byteAt(j)) > 0x7e
           j += 1
         control(bytes.slice(i + 2, j), bytes.slice(j, j + 1))
         i = j + 1
@@ -45,17 +45,17 @@ class Screen(val width: int, val height: int)
     if params.startsWith("?")
       assertEq(params, "?2026")
       if code == "h"
-        assert(!synced, "synchronized output begun twice")
+        assert(not synced, "synchronized output begun twice")
         synced = true
       else
         assertEq(code, "l")
         assert(synced, "synchronized output ended without beginning")
         synced = false
       return
-    val n = if params.isEmpty || params.contains(";") then 1 else params.toInt()
+    val n = if params.isEmpty or params.contains(";") then 1 else params.toInt()
     if code == "H"
       val parts = params.split(";")
-      y = if params.isEmpty || parts(0).isEmpty then 0 else parts(0).toInt() - 1
+      y = if params.isEmpty or parts(0).isEmpty then 0 else parts(0).toInt() - 1
       x = if parts.length < 2 then 0 else parts(1).toInt() - 1
     elif code == "C"
       x = min(x + n, width - 1)
@@ -78,11 +78,11 @@ class Screen(val width: int, val height: int)
     elif code == "T"
       scroll(top, bottom, -n)
     elif code == "M"
-      assert(top <= y && y <= bottom, "lines deleted outside the scroll region")
+      assert(top <= y and y <= bottom, "lines deleted outside the scroll region")
       scroll(y, bottom, n)
       x = 0
     elif code == "L"
-      assert(top <= y && y <= bottom, "lines inserted outside the scroll region")
+      assert(top <= y and y <= bottom, "lines inserted outside the scroll region")
       scroll(y, bottom, -n)
       x = 0
     else
@@ -109,18 +109,18 @@ class Screen(val width: int, val height: int)
     while k < p.length
       val c = if p(k).isEmpty then 0 else p(k).toInt()
       if c == 0 then style = Style.plain()
-      elif c == 1 || c == 2 || c == 3 || c == 4 || c == 7 then style = style.with(attribute(c))
+      elif c == 1 or c == 2 or c == 3 or c == 4 or c == 7 then style = style.with(attribute(c))
       elif c == 22 then style = style.without(tui.Bold | tui.Dim)
       elif c == 23 then style = style.without(tui.Italic)
       elif c == 24 then style = style.without(tui.Underline)
       elif c == 27 then style = style.without(tui.Reverse)
       elif c == 39 then style = style.withFg(Default)
       elif c == 49 then style = style.withBg(Default)
-      elif 30 <= c && c <= 37 then style = style.withFg(Basic(c - 30))
-      elif 40 <= c && c <= 47 then style = style.withBg(Basic(c - 40))
-      elif 90 <= c && c <= 97 then style = style.withFg(Basic(c - 90 + 8))
-      elif 100 <= c && c <= 107 then style = style.withBg(Basic(c - 100 + 8))
-      elif c == 38 || c == 48
+      elif 30 <= c and c <= 37 then style = style.withFg(Basic(c - 30))
+      elif 40 <= c and c <= 47 then style = style.withBg(Basic(c - 40))
+      elif 90 <= c and c <= 97 then style = style.withFg(Basic(c - 90 + 8))
+      elif 100 <= c and c <= 107 then style = style.withBg(Basic(c - 100 + 8))
+      elif c == 38 or c == 48
         val color =
           if p(k + 1) == "5" then Indexed(p(k + 2).toInt())
           else Rgb(p(k + 2).toInt(), p(k + 3).toInt(), p(k + 4).toInt())
@@ -133,7 +133,7 @@ class Screen(val width: int, val height: int)
   // Fails unless the screen shows exactly `g`, between frames: synchronized output ended, the whole
   // screen the scroll region, and the style reset.
   showsExactly(g: Grid)
-    assert(!synced, "a frame left synchronized output on")
+    assert(not synced, "a frame left synchronized output on")
     assertEq(top, 0)
     assertEq(bottom, height - 1)
     assertEq(style, Style.plain())
@@ -161,7 +161,7 @@ class Drawn(val width: int, val height: int, val scrolling: bool = true)
   frame(g: Grid) -> string
     val bytes = renderer.render(g)
     if bytes.nonEmpty
-      assert(bytes.startsWith(SyncBegin) && bytes.endsWith(SyncEnd), "a frame without its wrapper")
+      assert(bytes.startsWith(SyncBegin) and bytes.endsWith(SyncEnd), "a frame without its wrapper")
     screen.apply(bytes)
     screen.showsExactly(g)
     bytes
@@ -181,7 +181,7 @@ listGrid(w: int, h: int, first: int, header: bool = false) -> Grid
 // Writes item `n` along row `row`.
 item(g: Grid, row: int, n: int)
   write(g, 0, row, s"${1000 + n}  process-$n", Style.plain())
-  write(g, 24, row, s"${n % 97}.${n % 10}%", Style.fg(Rgb(200, n % 256, 40)))
+  write(g, 24, row, s"${n rem 97}.${n rem 10}%", Style.fg(Rgb(200, n rem 256, 40)))
 
 // The bytes one row of item `n` takes to draw on its own, at most.
 rowBytes(w: int, n: int) -> int
@@ -212,7 +212,7 @@ scrollByOne()
   val d = Drawn(60, 40)
   d.frame(listGrid(60, 40, 0))
   val bytes = d.frame(listGrid(60, 40, 1))
-  assert(bytes.contains("\u{1b}[S") && !bytes.contains(";40r"), s"no whole-screen scroll in $bytes")
+  assert(bytes.contains("\u{1b}[S") and not bytes.contains(";40r"), s"no whole-screen scroll in $bytes")
   assert(bytes.byteLength <= rowBytes(60, 40) + 20, s"${bytes.byteLength} bytes")
   val (on, off) = compare(60, 40, Vector(listGrid(60, 40, 0), listGrid(60, 40, 1)))
   assertEq(on, bytes.byteLength)
@@ -263,7 +263,7 @@ neverDearer()
   assertEq(a, b)
   val swapped = Grid(60, 10)
   for row in 0 ..< 10
-    item(swapped, row, (row + 5) % 10)
+    item(swapped, row, (row + 5) rem 10)
   val (c, e) = compare(60, 10, Vector(listGrid(60, 10, 0), swapped))
   assert(c <= e, s"$c with scrolling, $e without")
   val tiny = Grid(4, 3)
@@ -284,7 +284,7 @@ wrappers()
   val d = Drawn(30, 12)
   var n = 0
   while n < 12
-    val bytes = d.frame(listGrid(30, 12, n * 7 % 5, n % 2 == 0))
+    val bytes = d.frame(listGrid(30, 12, n * 7 rem 5, n rem 2 == 0))
     if bytes.nonEmpty
       assertEq(bytes.indexOf(SyncBegin, 1), -1)
       assertEq(bytes.indexOf(SyncEnd), bytes.byteLength - SyncEnd.byteLength)
@@ -301,15 +301,15 @@ modelFidelity()
   d.frame(g)
   val steps = Vector(1, 3, 2, 0, 7, 6, 6, 40, 41, 39)
   for s in steps
-    g = listGrid(20, 8, s, s % 3 == 0)
+    g = listGrid(20, 8, s, s rem 3 == 0)
     d.frame(g)
   val wide = Grid(20, 8)
   for row in 0 ..< 8
-    write(wide, 0, row, s"日本$row 語", Style(Default, Basic(row % 8), 0))
+    write(wide, 0, row, s"日本$row 語", Style(Default, Basic(row rem 8), 0))
   d.frame(wide)
   val wider = Grid(20, 8)
   for row in 0 ..< 8
-    write(wider, 0, row, s"日本${row + 1} 語", Style(Default, Basic((row + 1) % 8), 0))
+    write(wider, 0, row, s"日本${row + 1} 語", Style(Default, Basic((row + 1) rem 8), 0))
   d.frame(wider)
   val blanks = Grid(20, 8)
   write(blanks, 0, 3, "only")

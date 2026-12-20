@@ -14,7 +14,7 @@ data Glyphs
 // `utf8`, in any case), and `Ascii` otherwise, `C` and `POSIX` included, and where none is set.
 detectGlyphs(lcAll: Option[string], lcCtype: Option[string], lang: Option[string]) -> Glyphs
   val locale = firstSet(lcAll, firstSet(lcCtype, lang)).getOrElse("").toLower
-  if locale.contains("utf-8") || locale.contains("utf8") then Unicode else Ascii
+  if locale.contains("utf-8") or locale.contains("utf8") then Unicode else Ascii
 
 private firstSet(a: Option[string], b: Option[string]) -> Option[string] =
   if a.getOrElse("") != "" then a else b

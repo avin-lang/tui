@@ -55,7 +55,7 @@ readableAt80x24()
   table.select(150, rows.length)
   table.draw(g, Rect(0, 0, 80, 23), rows)
   val _ = g.keyHints(0, 23, [("q", "quit"), ("↑↓", "move"), ("/", "filter")])
-  assert(g.rowText(0).contains("PID") && g.rowText(0).contains("COMMAND") && g.rowText(0).contains("CPU%"))
+  assert(g.rowText(0).contains("PID") and g.rowText(0).contains("COMMAND") and g.rowText(0).contains("CPU%"))
   var shown = false
   for y in 1 ..< 23
     if g.rowText(y).contains("process number 150") then shown = true

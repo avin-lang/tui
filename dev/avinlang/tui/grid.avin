@@ -27,14 +27,14 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   apply(x: int, y: int) -> Cell = cells(index(x, y))
 
   // Whether column `x` of row `y` is inside the grid.
-  contains(x: int, y: int) -> bool = 0 <= x < width && 0 <= y < height
+  contains(x: int, y: int) -> bool = 0 <= x < width and 0 <= y < height
 
   // Puts `cluster` at column `x` of row `y` in `style`, keeping the grid's rule, and answers the
   // columns it took: 0 for a cluster of no width or a place outside the grid, which change nothing.
   put(x: int, y: int, given: Cluster, style: Style) -> int
-    if !contains(x, y) || given.width <= 0 then return 0
+    if not contains(x, y) or given.width <= 0 then return 0
     val cluster = glyphCluster(given, glyphs)
-    if cluster.width == 2 && x + 1 >= width
+    if cluster.width == 2 and x + 1 >= width
       set(x, y, blankCell(style))
       return 1
     set(x, y, Cell(cluster.text, style))
@@ -89,18 +89,18 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   private set(x: int, y: int, cell: Cell)
     val i = index(x, y)
     val old = cells(i)
-    if old.isContinuation() && x > 0 && !cell.isContinuation()
+    if old.isContinuation() and x > 0 and not cell.isContinuation()
       cells(i - 1) = blankCell(cells(i - 1).style)
-    if !old.isContinuation() && x + 1 < width && cells(i + 1).isContinuation()
+    if not old.isContinuation() and x + 1 < width and cells(i + 1).isContinuation()
       cells(i + 1) = blankCell(cells(i + 1).style)
     cells(i) = cell
 
   private index(x: int, y: int) -> int
-    if !contains(x, y) then fail(s"($x, $y) is outside a grid of $width by $height")
+    if not contains(x, y) then fail(s"($x, $y) is outside a grid of $width by $height")
     y * width + x
 
 private checkedArea(width: int, height: int) -> int
-  if width < 0 || height < 0 then fail(s"a grid of $width by $height: neither may be negative")
+  if width < 0 or height < 0 then fail(s"a grid of $width by $height: neither may be negative")
   width * height
 
 private maxOf(a: int, b: int) -> int = if a > b then a else b

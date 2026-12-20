@@ -19,13 +19,13 @@ data Scrollbar(
 // there is more above and one away from the bottom that there is more below. Where the thumb has only
 // two places, it leaves the top only at the end.
 scrollThumb(height: int, total: int, first: int, shown: int) -> (int, int)
-  if height <= 0 || total <= 0 then return (0, 0)
+  if height <= 0 or total <= 0 then return (0, 0)
   val visible = if shown < 0 then 0 else shown
   if total <= visible then return (0, 0)
   val size = minOf(maxOf((height * visible * 2 + total) / (total * 2), 1), height)
   val travel = height - size
   val last = total - visible
-  if first <= 0 || travel == 0 then return (0, size)
+  if first <= 0 or travel == 0 then return (0, size)
   if first >= last then return (travel, size)
   if travel == 1 then return (0, size)
   val at = (first * travel * 2 + last) / (last * 2)

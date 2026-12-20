@@ -43,7 +43,7 @@ indexedRgb(n: int) -> int
 indexedRgb(n < 16) = basicRgb(n)
 indexedRgb(n < 232) =
   val k = n - 16
-  (cubeLevels(k / 36) << 16) | (cubeLevels((k / 6) % 6) << 8) | cubeLevels(k % 6)
+  (cubeLevels(k / 36) << 16) | (cubeLevels((k / 6) rem 6) << 8) | cubeLevels(k rem 6)
 indexedRgb(n) =
   val v = 8 + 10 * (n - 232)
   (v << 16) | (v << 8) | v

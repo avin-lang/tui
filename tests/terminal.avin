@@ -64,15 +64,15 @@ tableNeedsNoColor()
   assertEq(plain & tui.Reverse, 0)
   val bytes = tui.Renderer(tui.NoColor).render(g)
   assert(bytes.contains("\u{1b}[7m"), "the selected row in reverse with no colour")
-  assert(!sendsColor(bytes), s"no colour sent: $bytes")
+  assert(not sendsColor(bytes), s"no colour sent: $bytes")
 
 // Whether `bytes` hold an SGR parameter that sets a colour: 30–49 or 90–107, alone or after another.
 private sendsColor(bytes: string) -> bool
   for lead in ["\u{1b}[", ";"]
     for code in 30 ..< 50
-      if bytes.contains(s"$lead${code}m") || bytes.contains(s"$lead$code;") then return true
+      if bytes.contains(s"$lead${code}m") or bytes.contains(s"$lead$code;") then return true
     for code in 90 ..< 108
-      if bytes.contains(s"$lead${code}m") || bytes.contains(s"$lead$code;") then return true
+      if bytes.contains(s"$lead${code}m") or bytes.contains(s"$lead$code;") then return true
   false
 
 @test("the size of a terminal that answers none is COLUMNS and LINES, or 80 by 24")

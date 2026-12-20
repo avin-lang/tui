@@ -53,7 +53,7 @@ class ModalStack()
       Resize(_, _) -> return false
       Stop(_) -> return false
       _ -> ()
-    if !stack(stack.length - 1).handle(e) then pop()
+    if not stack(stack.length - 1).handle(e) then pop()
     true
 
   // The rectangle `m` takes in `area`, border included: its measure centred, held to `area`.
@@ -70,7 +70,7 @@ class ModalStack()
       g.fill(r.x, r.y, r.w, r.h, style)
       g.box(r, borderStyle, border, m.title())
       val inside = r.inset(1)
-      if !inside.isEmpty() then m.draw(g, inside)
+      if not inside.isEmpty() then m.draw(g, inside)
 
 // A modal showing text, wrapped to fit, that any key or click closes: a help screen, a message.
 class MessageBox(val heading: string, val text: string, val style: Style = Style.plain()): Modal
@@ -152,7 +152,7 @@ class Confirm(
     val asked = minOf(questionLines(inside.w), free)
     if asked > 0 then g.textBlock(Rect(inside.x, inside.y, inside.w, asked), question, style)
     free -= asked
-    val blank = if details.nonEmpty && free > details.length then 1 elif details.isEmpty && asked > 0 && free > 0 then 1 else 0
+    val blank = if details.nonEmpty and free > details.length then 1 elif details.isEmpty and asked > 0 and free > 0 then 1 else 0
     val shown = minOf(details.length, free - blank)
     if shown > 0
       g.labelValues(
@@ -198,7 +198,7 @@ class Confirm(
 
   // Whether `m` is a press on the answers' row between columns `from` and `to`, where it was drawn.
   private clicked(m: MouseEvent, from: int, to: int) -> bool =
-    m.action == Press && m.y == answersRow && m.x >= from && m.x < minOf(to, answersEnd)
+    m.action == Press and m.y == answersRow and m.x >= from and m.x < minOf(to, answersEnd)
 
   // The rows the question wraps to at `width`, 0 for none.
   private questionLines(width: int) -> int = if question.isEmpty then 0 else wrap(question, width).length

@@ -97,12 +97,12 @@ class ScrollView()
     rows = maxOf(rowCount, 1)
     if fromEnd
       if back < 0 then back = 0
-      if backLimit < 0 && back > maxOffset() then back = maxOffset()
-      if backLimit >= 0 && back > backLimit then back = backLimit
+      if backLimit < 0 and back > maxOffset() then back = maxOffset()
+      if backLimit >= 0 and back > backLimit then back = backLimit
       offset = maxOf(count - rows - back, 0)
       follow = back == 0
       return
-    if follow || offset > maxOffset() then offset = maxOffset()
+    if follow or offset > maxOffset() then offset = maxOffset()
     if offset < 0 then offset = 0
 
   // Draws the lines it shows of `lines` into `r` in `style`, one to a row, each cut at the right edge
@@ -118,7 +118,7 @@ class ScrollView()
   // Draws the scrollbar down the right column of `r`, where there is one and the lines at the last
   // `fit` do not fit, and answers what is left of `r` for the lines.
   drawBar(g: Grid, r: Rect) -> Rect
-    val bar = if count > rows && r.w >= 2 then scrollbar else None
+    val bar = if count > rows and r.w >= 2 then scrollbar else None
     bar match
       Some(b) -> g.scrollbar(Rect(r.right() - 1, r.y, 1, r.h), count, offset, rows, b)
       None -> return r
@@ -145,7 +145,7 @@ class LogView(val limit: int = 10000)
     while held.length > maxOf(limit, 1)
       held.removeHead()
       dropped += 1
-    if dropped > 0 && !view.follow && !view.fromEnd then view.offset = maxOf(view.offset - dropped, 0)
+    if dropped > 0 and not view.follow and not view.fromEnd then view.offset = maxOf(view.offset - dropped, 0)
 
   // Forgets every line and follows the end again.
   clear()

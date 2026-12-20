@@ -69,7 +69,7 @@ private joined(p: Buffer[string]) -> string
   val out = StringWriter()
   var first = true
   for s in p
-    if !first then out.write(";")
+    if not first then out.write(";")
     out.write(s)
     first = false
   out.text
@@ -78,12 +78,12 @@ private joined(p: Buffer[string]) -> string
 // row `y`; `fromX` of -1 is a position the terminal does not know for certain. Columns and rows are
 // counted from 0.
 cursorMove(fromX: int, fromY: int, x: int, y: int) -> string
-  if fromX == x && fromY == y then return ""
+  if fromX == x and fromY == y then return ""
   val absolute =
-    if x == 0 && y == 0 then Csi + "H"
+    if x == 0 and y == 0 then Csi + "H"
     else if x == 0 then Csi + s"${y + 1}H"
     else Csi + s"${y + 1};${x + 1}H"
-  if fromX < 0 || fromY != y then return absolute
+  if fromX < 0 or fromY != y then return absolute
   val n = if x > fromX then x - fromX else fromX - x
   val code = if x > fromX then "C" else "D"
   val relative = if n == 1 then Csi + code else Csi + s"$n$code"
@@ -120,7 +120,7 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
   render(next: Grid) -> string
     val out = StringWriter()
     val shown = front match
-      Some(g) if g.width == next.width && g.height == next.height -> scrolled(g, next, out)
+      Some(g) if g.width == next.width and g.height == next.height -> scrolled(g, next, out)
       _ ->
         out.write(Csi + "0m" + Csi + "H" + Csi + "2J")
         current = Style.plain()
@@ -137,14 +137,14 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
       var x = 0
       while x < next.width
         val cell = next(x, y)
-        if cell.isContinuation() || cell == shown(x, y)
+        if cell.isContinuation() or cell == shown(x, y)
           x += 1
           continue
         out.write(moveTo(next, x, y))
         out.write(sgr(current, cell.style, mode))
         current = cell.style
         out.write(cell.text)
-        val w = if x + 1 < next.width && next(x + 1, y).isContinuation() then 2 else 1
+        val w = if x + 1 < next.width and next(x + 1, y).isContinuation() then 2 else 1
         cursorX = x + w
         cursorY = y
         if cursorX >= next.width then cursorX = -1
@@ -173,13 +173,13 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
   // drawing left after it are fewer bytes than the drawing left without it, so scrolling never makes
   // a frame dearer than drawing it.
   private scrolled(shown: Grid, next: Grid, out: StringWriter) -> Grid
-    if !scrolling then return shown
+    if not scrolling then return shown
     val runs = shiftedRuns(shown, next)
     if runs.isEmpty then return shown
     var screen = shown
     var cost = -1
     for run in runs
-      if !worthTrying(run, screen, next) then continue
+      if not worthTrying(run, screen, next) then continue
       if cost < 0 then cost = drawCost(screen, next)
       val moved = screen.copy()
       scrollRows(moved, run)
@@ -213,7 +213,7 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
     val n = if run.by > 0 then run.by else -run.by
     val count = if n == 1 then "" else s"$n"
     val scroll = Csi + count + (if run.by > 0 then "S" else "T")
-    if top == 0 && bottom == height - 1 then return reset + scroll
+    if top == 0 and bottom == height - 1 then return reset + scroll
     val region = Csi + s"${top + 1};${bottom + 1}r" + scroll + Csi + "r"
     if bottom == height - 1
       val lines = cursorMove(cursorX, cursorY, 0, top) + Csi + count + (if run.by > 0 then "M" else "L")
@@ -230,12 +230,12 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
   // column each.
   private moveTo(next: Grid, x: int, y: int) -> string
     val move = cursorMove(cursorX, cursorY, x, y)
-    if move.isEmpty || cursorY != y || cursorX < 0 || cursorX > x then return move
+    if move.isEmpty or cursorY != y or cursorX < 0 or cursorX > x then return move
     val again = StringWriter()
     var bytes = 0
     for col in cursorX ..< x
       val c = next(col, y)
-      if c.style != current || c.isContinuation() || (col + 1 < next.width && next(col + 1, y).isContinuation())
+      if c.style != current or c.isContinuation() or (col + 1 < next.width and next(col + 1, y).isContinuation())
         return move
       bytes += c.text.byteLength
       if bytes >= move.byteLength then return move
@@ -278,18 +278,18 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
       if oldHash(z) == newHash(y)
         inOld += 1
         at = z
-    if inNew == 1 && inOld == 1 && sameRow(shown, at, next, y)
+    if inNew == 1 and inOld == 1 and sameRow(shown, at, next, y)
       from(y) = at
       taken(at) = true
   for y in 1 ..< h
     val old = from(y - 1) + 1
-    if from(y) < 0 && from(y - 1) >= 0 && old < h && !taken(old) && sameRow(shown, old, next, y)
+    if from(y) < 0 and from(y - 1) >= 0 and old < h and not taken(old) and sameRow(shown, old, next, y)
       from(y) = old
       taken(old) = true
   var y = h - 2
   while y >= 0
     val old = from(y + 1) - 1
-    if from(y) < 0 && from(y + 1) >= 0 && old >= 0 && !taken(old) && sameRow(shown, old, next, y)
+    if from(y) < 0 and from(y + 1) >= 0 and old >= 0 and not taken(old) and sameRow(shown, old, next, y)
       from(y) = old
       taken(old) = true
     y -= 1
@@ -297,11 +297,11 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
   val down = Buffer[RowShift]()
   y = 0
   while y < h
-    if from(y) < 0 || from(y) == y
+    if from(y) < 0 or from(y) == y
       y += 1
       continue
     val top = y
-    while y + 1 < h && from(y + 1) == from(y) + 1
+    while y + 1 < h and from(y + 1) == from(y) + 1
       y += 1
     val run = RowShift(top, y, from(top) - top)
     if run.by > 0 then up.append(run) else down.append(run)
@@ -318,8 +318,8 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
 private worthTrying(run: RowShift, screen: Grid, next: Grid) -> bool
   var differs = false
   for y in run.top ..< run.bottom + 1
-    if !sameRow(screen, y + run.by, next, y) then return false
-    if !sameRow(screen, y, next, y) then differs = true
+    if not sameRow(screen, y + run.by, next, y) then return false
+    if not sameRow(screen, y, next, y) then differs = true
   differs
 
 // Does to `g` what scrolling `run` does to a terminal: the rows move by the run's shift within its

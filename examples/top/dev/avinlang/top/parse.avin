@@ -41,7 +41,7 @@ fields(line: string, n: int) -> Option[(Vector[string], string)]
   val words = Vector.newBuilder[string]()
   var at = 0
   for _ in 0 ..< n
-    val start = line.indexWhere(c -> !isBlank(c), at)
+    val start = line.indexWhere(c -> not isBlank(c), at)
     if start < 0 then return None
     val end = line.indexWhere(isBlank, start)
     val past = if end < 0 then line.byteLength else end
@@ -49,7 +49,7 @@ fields(line: string, n: int) -> Option[(Vector[string], string)]
     at = past
   Some((words.result(), line.slice(at, line.byteLength).trim))
 
-private isBlank(c: char) -> bool = c == ' ' || c == '\t'
+private isBlank(c: char) -> bool = c == ' ' or c == '\t'
 
 // A processor time as `ps` writes it, in hundredths of a second: `m:ss.hh` with as many minutes as
 // there are, or `[d-]h:mm:ss[.hh]`.
@@ -57,11 +57,11 @@ parseClock(text: string) -> Option[long]
   val dash = text.indexOf('-')
   val days = if dash < 0 then long(0) else text.slice(0, dash).toLongOption()?
   val parts = text.slice(dash + 1, text.byteLength).split(":")
-  if !(2 <= parts.length <= 3) then return None
+  if not (2 <= parts.length <= 3) then return None
   val secs = hundredths(parts(parts.length - 1))?
   val minutes = parts(parts.length - 2).toLongOption()?
   val hours = if parts.length == 3 then parts(0).toLongOption()? else long(0)
-  if days < 0 || hours < 0 || minutes < 0 then return None
+  if days < 0 or hours < 0 or minutes < 0 then return None
   Some(((days * 24 + hours) * 60 + minutes) * 6000 + secs)
 
 // Seconds written `ss` or `ss.h…`, in hundredths, further digits dropped.
@@ -73,7 +73,7 @@ private hundredths(text: string) -> Option[long]
   val whole = text.slice(0, dot).toLongOption()?
   val frac = (text.slice(dot + 1, text.byteLength) + "00").take(2)
   val f = frac.toLongOption()?
-  if whole < 0 || f < 0 then None else Some(whole * 100 + f)
+  if whole < 0 or f < 0 then None else Some(whole * 100 + f)
 
 // What `sysctl hw.ncpu vm.loadavg kern.boottime hw.memsize vm.swapusage` printed, by name.
 data SystemInfo(cpus: int, load: Load, bootTime: long, memory: long, swap: Swap)
@@ -100,7 +100,7 @@ parseSysctl(text: string) -> Option[SystemInfo]
 
 // `{ 1.52 1.61 1.70 }`.
 parseLoad(text: string) -> Option[Load]
-  val words = text.split(" ").filter(w -> w.nonEmpty && w != "{" && w != "}")
+  val words = text.split(" ").filter(w -> w.nonEmpty and w != "{" and w != "}")
   if words.length != 3 then return None
   Some(Load(words(0).toRealOption()?, words(1).toRealOption()?, words(2).toRealOption()?))
 
@@ -110,7 +110,7 @@ parseBootTime(text: string) -> Option[long]
   val at = text.indexOf(label)
   if at < 0 then return None
   val start = at + label.byteLength
-  val end = text.indexWhere(c -> !('0' <= c <= '9'), start)
+  val end = text.indexWhere(c -> not ('0' <= c <= '9'), start)
   text.slice(start, if end < 0 then text.byteLength else end).toLongOption()
 
 // `total = 4096.00M  used = 2390.75M  free = 1705.25M  (encrypted)`.
@@ -133,7 +133,7 @@ parseSize(text: string) -> Option[long]
   val number = if '0' <= suffix <= '9' then text else text.dropRight(1)
   val n = number.toRealOption()?
   val bytes = n * real(scale) + 0.5
-  if !(n >= 0.0) || !(bytes < 9.0e18) then None else Some(long(bytes))
+  if not (n >= 0.0) or not (bytes < 9.0e18) then None else Some(long(bytes))
 
 private unitScale(c: char) -> long
 unitScale('B') = 1

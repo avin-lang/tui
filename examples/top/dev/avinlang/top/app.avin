@@ -140,7 +140,7 @@ class App(val sourceNote: string)
     Stay
 
   private toggleTree() -> Action
-    tree = !tree
+    tree = not tree
     Stay
 
   private startFilter() -> Action
@@ -200,7 +200,7 @@ class App(val sourceNote: string)
       x = g.text(x, y, k, Style.plain().with(Bold), line)
       x = g.text(x, y, what, Style(Black, Cyan, 0), line)
     val note = if message.nonEmpty then message else if filter.nonEmpty then s"filter: $filter" else ""
-    if note.nonEmpty && x + 1 < g.width
+    if note.nonEmpty and x + 1 < g.width
       g.textIn(x + 1, y, g.width - x - 1, note, Style.fg(Yellow), 1, line)
 
   private drawHelp(g: Grid)

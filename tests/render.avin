@@ -33,7 +33,7 @@ after(first: Grid, mode: tui.ColorMode = TrueColor) -> Renderer
 drawn(r: Renderer, g: Grid) -> string
   val bytes = r.render(g)
   if bytes.isEmpty then return ""
-  assert(bytes.startsWith(tui.SyncBegin) && bytes.endsWith(tui.SyncEnd), s"no wrapper around $bytes")
+  assert(bytes.startsWith(tui.SyncBegin) and bytes.endsWith(tui.SyncEnd), s"no wrapper around $bytes")
   bytes.slice(tui.SyncBegin.byteLength, bytes.byteLength - tui.SyncEnd.byteLength)
 
 @test("the first frame clears the screen and writes only the cells that are not blank")

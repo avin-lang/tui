@@ -45,9 +45,9 @@ draw(g: Grid, keys: Buffer[string])
   val r = Rect(2, 1, minOf(g.width - 4, 60), minOf(g.height - 2, 18))
   g.box(r, Style.fg(Cyan), Rounded, "hello, tui")
   val inside = r.inset(1)
-  val secondsOfDay = time.now().epochMicros / 1000000 % 86400
-  val seconds = int(secondsOfDay % 60)
-  val clock = s"${two(secondsOfDay / 3600)}:${two(secondsOfDay / 60 % 60)}:${two(long(seconds))} UTC"
+  val secondsOfDay = time.now().epochMicros / 1000000 rem 86400
+  val seconds = int(secondsOfDay rem 60)
+  val clock = s"${two(secondsOfDay / 3600)}:${two(secondsOfDay / 60 rem 60)}:${two(long(seconds))} UTC"
   g.text(inside.x + 1, inside.y, clock, Style.fg(Yellow).with(Bold), inside)
   g.meter(inside.x + 1, inside.y + 2, inside.w - 2, real(seconds) / 59.0, Style.fg(Green), Style.plain(), inside)
   g.text(

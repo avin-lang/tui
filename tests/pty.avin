@@ -32,33 +32,33 @@ trapRestores()
   val shown = ptyRun("trap")
   val msg = shown.indexOf("boom")
   assert(msg >= 0, "the trap message")
-  assert(shown.indexOf("\u{1b}[?1049h") >= 0 && shown.indexOf("\u{1b}[?1049h") < msg, "entered before")
+  assert(shown.indexOf("\u{1b}[?1049h") >= 0 and shown.indexOf("\u{1b}[?1049h") < msg, "entered before")
   assert(shown.lastIndexOf(Leave) > msg, "the restore comes after the trap message")
-  assert(shown.contains("lflags: icanon") && shown.contains(" echo "), "cooked mode again")
+  assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
 @test("exit with the terminal open ends with its status and restores screen and mode")
 exitRestores()
   val shown = ptyRun("exit")
   assert(shown.contains("STATUS=3"), "the status of exit(3)")
   assert(
-    shown.lastIndexOf(Leave) >= 0 && shown.indexOf("STATUS=3") > shown.lastIndexOf(Leave),
+    shown.lastIndexOf(Leave) >= 0 and shown.indexOf("STATUS=3") > shown.lastIndexOf(Leave),
     "restored before the shell"
   )
-  assert(shown.contains("lflags: icanon") && shown.contains(" echo "), "cooked mode again")
+  assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
 @test("closing the terminal restores it, and the exit hook then does nothing more")
 closeRestores()
   val shown = ptyRun("close")
   assert(shown.contains("STATUS=0"), "a normal end")
   assert(shown.indexOf(Leave) == shown.lastIndexOf(Leave), "the leave sequence is written once")
-  assert(shown.contains("lflags: icanon") && shown.contains(" echo "), "cooked mode again")
+  assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
 @test("poll answers None while nothing is typed, then each key as it is typed, in order")
 pollReadsKeys()
   val shown = ptyRunFed("keys", "sleep 1; printf ab; sleep 0.3; printf 'cé'; sleep 0.3; printf q; sleep 1")
   assert(shown.contains("TYPED=abcé WAITED=true"), s"the keys: $shown")
   assert(shown.contains("STATUS=0"), "a normal end")
-  assert(shown.contains("lflags: icanon") && shown.contains(" echo "), "cooked mode again")
+  assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
 @test("standard output that is not a terminal is refused")
 redirectedRefused()
@@ -75,7 +75,7 @@ redirectedRefused()
   val _ = fs.removeDirAll(dir) // a temp directory that cannot be removed is no failure of the test
   assert(shown.contains("STATUS=1"), "refused")
   assert(written.contains("cannot open the terminal on standard output: not a terminal"), "the reason")
-  assert(!written.contains("\u{1b}"), "no escape sequence reached the file")
+  assert(not written.contains("\u{1b}"), "no escape sequence reached the file")
 
 // The environment a probe runs in by default: a UTF-8 locale, and nothing set that chooses colour,
 // glyphs or size.
@@ -112,8 +112,8 @@ private probeIn(term: string, env: Vector[(string, string)], arg: string, feed: 
 // entered, the cursor shown, the screen left, bracketed paste off, and the mode cooked again.
 private restored(shown: string) -> bool
   val entered = shown.indexOf("\u{1b}[?1049h")
-  entered >= 0 && shown.lastIndexOf("\u{1b}[?2004l") > entered && shown.lastIndexOf("\u{1b}[?25h") > entered
-    && shown.lastIndexOf(Leave) > entered && shown.contains("lflags: icanon") && shown.contains(" echo ")
+  entered >= 0 and shown.lastIndexOf("\u{1b}[?2004l") > entered and shown.lastIndexOf("\u{1b}[?25h") > entered
+    and shown.lastIndexOf(Leave) > entered and shown.contains("lflags: icanon") and shown.contains(" echo ")
 
 // Whether every character of `text` is ASCII.
 private allAscii(text: string) -> bool = text.chars.forall(c -> int(c) < 0x80)
@@ -122,8 +122,8 @@ private allAscii(text: string) -> bool = text.chars.forall(c -> int(c) < 0x80)
 drawXterm256()
   val shown = probeIn("xterm-256color", [], "draw")
   assert(shown.contains("MODE=Palette256 GLYPHS=Unicode SIZE=80x24"), s"the mode: $shown")
-  assert(shown.contains("┌─a") && shown.contains("…─┐"), "the box and its cut title")
-  assert(shown.contains("\u{1b}[38;5;196m") && shown.contains("\u{1b}[7m"), "the palette's red and reverse")
+  assert(shown.contains("┌─a") and shown.contains("…─┐"), "the box and its cut title")
+  assert(shown.contains("\u{1b}[38;5;196m") and shown.contains("\u{1b}[7m"), "the palette's red and reverse")
   assert(restored(shown), "restored")
 
 @test("under COLORTERM=truecolor a frame is drawn in true colour")
@@ -136,14 +136,14 @@ drawTrueColor()
 drawScreen()
   val shown = probeIn("screen", [], "draw")
   assert(shown.contains("MODE=Basic16 GLYPHS=Unicode"), s"the mode: $shown")
-  assert(shown.contains("\u{1b}[91m") && !shown.contains("38;5;"), "bright red, no palette")
+  assert(shown.contains("\u{1b}[91m") and not shown.contains("38;5;"), "bright red, no palette")
   assert(restored(shown), "restored")
 
 @test("under tmux-256color with LANG=C a frame is drawn in ASCII and nothing beyond it is written")
 drawTmuxAscii()
   val shown = probeIn("tmux-256color", [("LANG", "C")], "draw")
   assert(shown.contains("MODE=Palette256 GLYPHS=Ascii"), s"the mode: $shown")
-  assert(shown.contains("+-a") && shown.contains("fo...-+"), "the box in ASCII, its title cut with ...")
+  assert(shown.contains("+-a") and shown.contains("fo...-+"), "the box in ASCII, its title cut with ...")
   assert(shown.contains("#####"), "the meter in #")
   assert(allAscii(shown), "no byte beyond ASCII")
   assert(restored(shown), "restored")
@@ -160,7 +160,7 @@ drawNoColor()
   val shown = probeIn("xterm-256color", [("NO_COLOR", "1"), ("COLORTERM", "truecolor")], "draw")
   assert(shown.contains("MODE=NoColor"), s"the mode: $shown")
   assert(shown.contains("\u{1b}[7m"), "reverse")
-  assert(!sendsColor(shown), "no colour")
+  assert(not sendsColor(shown), "no colour")
   assert(restored(shown), "restored")
 
 @test("under TERM=dumb opening fails at once with the reason, and writes no escape")
@@ -168,14 +168,14 @@ dumbRefused()
   val shown = probeIn("dumb", [], "draw")
   assert(shown.contains("STATUS=1"), s"refused: $shown")
   assert(shown.contains("cannot open the terminal on TERM=dumb: a dumb terminal cannot move its cursor"), "why")
-  assert(!shown.contains("\u{1b}"), "no escape sequence")
+  assert(not shown.contains("\u{1b}"), "no escape sequence")
 
 @test("standard input that is not a terminal is refused at once, and no escape is written")
 stdinRefused()
   val shown = ptyIn("xterm-256color", [], "sleep 1", "\"$PROBE\" close < /dev/null; echo STATUS=$?")
   assert(shown.contains("STATUS=1"), s"refused: $shown")
   assert(shown.contains("cannot open the terminal on standard input: not a terminal"), "the reason")
-  assert(!shown.contains("\u{1b}"), "no escape sequence")
+  assert(not shown.contains("\u{1b}"), "no escape sequence")
 
 // The probe's `stop` mode, sent `sig` once it is waiting; answers what the pty showed.
 private stoppedBy(sig: string, term: string) -> string =
@@ -184,23 +184,23 @@ private stoppedBy(sig: string, term: string) -> string =
 @test("a session sent SIGHUP, as a dropped ssh connection sends, leaves the terminal restored")
 hangupRestores()
   val shown = stoppedBy("HUP", "xterm-256color")
-  assert(shown.contains("STOPPED=1") && shown.contains("STATUS=0"), s"stopped by the hangup: $shown")
+  assert(shown.contains("STOPPED=1") and shown.contains("STATUS=0"), s"stopped by the hangup: $shown")
   assert(restored(shown), "restored")
   assert(shown.lastIndexOf(Leave) < shown.indexOf("STOPPED=1"), "restored before the program went on")
 
 @test("a session sent SIGTERM or SIGINT leaves the terminal restored, under screen and tmux too")
 terminateRestores()
   val term = stoppedBy("TERM", "screen")
-  assert(term.contains("STOPPED=15") && restored(term), s"SIGTERM: $term")
+  assert(term.contains("STOPPED=15") and restored(term), s"SIGTERM: $term")
   val interrupt = stoppedBy("INT", "tmux-256color")
-  assert(interrupt.contains("STOPPED=2") && restored(interrupt), s"SIGINT: $interrupt")
+  assert(interrupt.contains("STOPPED=2") and restored(interrupt), s"SIGINT: $interrupt")
 
 @test("Escape alone arrives at once, not with the next key")
 escapeNoLag()
   val shown = probeIn("xterm-256color", [], "esc", "sleep 1; printf '\\033'; sleep 0.6; printf q; sleep 0.5")
   val gap = shown.indexOf("ESCGAP=")
   assert(gap >= 0, s"the gap: $shown")
-  val ms = shown.drop(gap + 7).takeWhile(c -> c.isDigit || c == '-').toIntOption().getOrElse(-1)
+  val ms = shown.drop(gap + 7).takeWhile(c -> c.isDigit or c == '-').toIntOption().getOrElse(-1)
   assert(ms >= 400, s"Escape came $ms ms before q")
 
 @test("a longer escape delay holds an escape for the key after it, which then has Alt")

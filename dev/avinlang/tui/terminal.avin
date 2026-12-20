@@ -78,9 +78,9 @@ private enterSequence(o: Options) -> string
 // `truecolor` or `24bit` is any colour, a `TERM` naming `256color` is the palette, and anything else
 // the sixteen.
 detectColorMode(colorTerm: Option[string], term: Option[string], noColor: Option[string] = None) -> ColorMode
-  if noColor.getOrElse("") != "" || isDumb(term) then return NoColor
+  if noColor.getOrElse("") != "" or isDumb(term) then return NoColor
   val ct = colorTerm.getOrElse("").toLower
-  if ct == "truecolor" || ct == "24bit" then return TrueColor
+  if ct == "truecolor" or ct == "24bit" then return TrueColor
   if term.getOrElse("").contains("256color") then Palette256 else Basic16
 
 // Whether `TERM` names a terminal that cannot move its cursor: `dumb`, which no full-screen program
@@ -156,20 +156,20 @@ class Terminal(val options: Options, val colorMode: ColorMode, val glyphs: Glyph
         if w.take() then return Some(Stop(w.signal()))
       if decoder.hasPending()
         // Part of a sequence: the rest follows at once or not at all.
-        if !waitAndRead(options.escapeDelay)
+        if not waitAndRead(options.escapeDelay)
           decoder.flush() match
             Some(e) -> return Some(e)
             None -> ()
         continue
       val left = until - time.monotonic()
       if left.micros <= 0 then return None
-      if !waitAndRead(if left < SignalSlice then left else SignalSlice) then continue
-      if !open then return Some(Stop(signal.Hangup))
+      if not waitAndRead(if left < SignalSlice then left else SignalSlice) then continue
+      if not open then return Some(Stop(signal.Hangup))
 
   // Leaves the alternate screen, shows the cursor, turns the mouse and bracketed paste off, and puts
   // the terminal back into the mode it was in. Closing a closed terminal does nothing.
   close()
-    if !open then return
+    if not open then return
     open = false
     hook.cancel()
     print(leaveSequence(options))
@@ -180,7 +180,7 @@ class Terminal(val options: Options, val colorMode: ColorMode, val glyphs: Glyph
   // `fallbackSize`.
   private measure()
     windowSize(InputFd) match
-      Some(s) if s.cols > 0 && s.rows > 0 ->
+      Some(s) if s.cols > 0 and s.rows > 0 ->
         cols = s.cols
         rows = s.rows
       _ ->
@@ -195,7 +195,7 @@ class Terminal(val options: Options, val colorMode: ColorMode, val glyphs: Glyph
     val arrived = select
       input.readable() -> true
       after limit -> false
-    if !arrived then return false
+    if not arrived then return false
     input.readAvailable(InputChunk) match
       Ok(Some(got)) ->
         if got.length == 0 then open = false else decoder.feed(got)
@@ -211,17 +211,17 @@ object Terminal
   // input or standard output is not a terminal, or `TERM` is `dumb`. An exit hook puts the terminal back if the program ends, by `exit` or a trap, with it
   // open.
   open(options: Options = Options()) -> Result[Terminal, IoError]
-    if !isTerminal(InputFd) then return Err(
+    if not isTerminal(InputFd) then return Err(
       IoError(io.Other("not a terminal"), "open the terminal on", "standard input")
     )
-    if !isTerminal(OutputFd) then return Err(
+    if not isTerminal(OutputFd) then return Err(
       IoError(io.Other("not a terminal"), "open the terminal on", "standard output")
     )
     val term = process.env("TERM")
     if isDumb(term) then return Err(
       IoError(io.Other("a dumb terminal cannot move its cursor"), "open the terminal on", "TERM=dumb")
     )
-    if !enterRaw() then return Err(
+    if not enterRaw() then return Err(
       IoError(io.Other("cannot be put into raw mode"), "open the terminal on", "standard input")
     )
     val mode = options.colors.getOrElse(

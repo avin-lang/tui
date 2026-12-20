@@ -56,7 +56,7 @@ wrapChars(text: string, width: int) -> Vector[string]
     var row = StringWriter()
     var used = 0
     for c in clusters(para)
-      if used + c.width > width && used > 0
+      if used + c.width > width and used > 0
         out.addOne(row.text)
         row = StringWriter()
         used = 0
@@ -74,7 +74,7 @@ private class Wrapper(val width: int, val out: Builder[string, Vector[string]])
   var first = true
 
   // Whether nothing has been put in any row yet.
-  isBlank() -> bool = first && !hasWord
+  isBlank() -> bool = first and not hasWord
 
   // Puts `word` after `spaces` spaces: on this row where it fits, or on the next, broken between
   // clusters where it is wider than a whole row. Spaces are kept between two words of a row and at
@@ -83,11 +83,11 @@ private class Wrapper(val width: int, val out: Builder[string, Vector[string]])
     var w = 0
     for c in word
       w += c.width
-    val lead = if hasWord || first then spaces else 0
+    val lead = if hasWord or first then spaces else 0
     if used + lead + w <= width then self.spaces(lead)
     else if hasWord then newRow()
     for c in word
-      if used + c.width > width && used > 0 then newRow()
+      if used + c.width > width and used > 0 then newRow()
       row.write(c.text)
       used += c.width
     hasWord = true
@@ -138,9 +138,9 @@ impl Grid
     val c = r.intersect(clip)
     val shown = minOf(lines.length, maxOf(r.h, 0))
     for k in 0 ..< shown
-      val line = if k == shown - 1 && shown < lines.length then withEllipsis(lines(k), r.w, glyphs) else lines(k)
+      val line = if k == shown - 1 and shown < lines.length then withEllipsis(lines(k), r.w, glyphs) else lines(k)
       val lw = textWidth(line)
-      val before = if align < 0 || lw >= r.w then 0 else if align == 0 then (r.w - lw) / 2 else r.w - lw
+      val before = if align < 0 or lw >= r.w then 0 else if align == 0 then (r.w - lw) / 2 else r.w - lw
       self.text(r.x + before, r.y + k, line, style, c)
     lines.length
 
@@ -211,7 +211,7 @@ impl Grid
     for (key, what) in hints
       val before = if first then 0 else maxOf(gap, 0)
       val w = textWidth(key) + (if what.isEmpty then 0 else between + textWidth(what))
-      if !cut && col + before + w > c.right() then break
+      if not cut and col + before + w > c.right() then break
       col += before
       col = text(col, y, key, keyStyle, c)
       if what.nonEmpty then col = text(col + between, y, what, textStyle, c)

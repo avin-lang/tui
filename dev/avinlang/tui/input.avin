@@ -110,7 +110,7 @@ class Decoder()
     pending.appendAll(text.bytes)
 
   // Whether bytes are waiting that do not yet make an event.
-  hasPending() -> bool = length() > 0 || pasting
+  hasPending() -> bool = length() > 0 or pasting
 
   // The next event the bytes fed so far make, if they make one.
   next() -> Option[Event]
@@ -189,9 +189,9 @@ class Decoder()
     if b != EscByte then return plain(i, 0)
     if i + 1 >= length() then return if final then Found(KeyPress(Escape, 0), 1) else Partial
     val c = at(i + 1)
-    if c == int('[') || c == int('O')
+    if c == int('[') or c == int('O')
       val seq = if c == int('[') then csi(i) else ss3(i)
-      if !final || seq != Partial then return seq
+      if not final or seq != Partial then return seq
       // Cut short: escape and the bracket alone are Alt-[ (or Alt-O); longer, the escape is
       // Escape and the bytes after it are read again as keys.
       return if i + 2 >= length() then Found(KeyPress(Char(char(c)), Alt), 2) else Found(KeyPress(Escape, 0), 1)
@@ -199,7 +199,7 @@ class Decoder()
       // Escape before a sequence is that sequence with Alt; before nothing, Alt-Escape.
       if i + 2 >= length() then return if final then Found(KeyPress(Escape, Alt), 2) else Partial
       val d = at(i + 2)
-      if d != int('[') && d != int('O') then return Found(KeyPress(Escape, Alt), 2)
+      if d != int('[') and d != int('O') then return Found(KeyPress(Escape, Alt), 2)
       return parse(i + 1, final) match
         Found(KeyPress(k, m), used) if used > 2 -> Found(KeyPress(k, m | Alt), used + 1)
         Partial -> Partial
@@ -242,7 +242,7 @@ class Decoder()
       n = (n << 6) | (c & 0x3f)
       k += 1
     val least = if size == 2 then 0x80 else if size == 3 then 0x800 else 0x10000
-    if n < least || 0xd800 <= n <= 0xdfff || n > 0x10ffff
+    if n < least or 0xd800 <= n <= 0xdfff or n > 0x10ffff
       return Found(KeyPress(Char('\u{fffd}'), mods), size)
     Found(KeyPress(Char(char(n)), mods), size)
 
@@ -269,14 +269,14 @@ class Decoder()
   // A CSI sequence at `i`: escape, `[`, parameter bytes, intermediate bytes and a final byte.
   private csi(i: int) -> Parsed
     var j = i + 2
-    while j < length() && 0x30 <= at(j) <= 0x3f
+    while j < length() and 0x30 <= at(j) <= 0x3f
       j += 1
-    while j < length() && 0x20 <= at(j) <= 0x2f
+    while j < length() and 0x20 <= at(j) <= 0x2f
       j += 1
     if j >= length() then return Partial
     val fin = at(j)
     val used = j + 1 - i
-    if !(0x40 <= fin <= 0x7e) then return Skip(used - 1)
+    if not (0x40 <= fin <= 0x7e) then return Skip(used - 1)
     val paramText = StringWriter()
     for k in i + 2 ..< j
       paramText.write(char(at(k)).toString())
@@ -298,7 +298,7 @@ class Decoder()
       'S' -> Some(F(4))
       '~' -> tilde(if params.isEmpty then -1 else params(0))
       _ -> None
-    if char(fin) == '~' && params.nonEmpty && params(0) == 200
+    if char(fin) == '~' and params.nonEmpty and params(0) == 200
       pasting = true
       return Skip(used)
     key match
@@ -309,18 +309,18 @@ class Decoder()
   // An SGR mouse report, `<b;x;y` and `M` for a press or `m` for a release.
   private mouse(text: string, fin: char, used: int) -> Parsed
     val p = numbers(text)
-    if p.length != 3 || (fin != 'M' && fin != 'm') then return Skip(used)
+    if p.length != 3 or (fin != 'M' and fin != 'm') then return Skip(used)
     val b = p(0)
     val x = p(1) - 1
     val y = p(2) - 1
-    if x < 0 || y < 0 then return Skip(used)
+    if x < 0 or y < 0 then return Skip(used)
     var mods = 0
     if (b & 4) != 0 then mods = mods | Shift
     if (b & 8) != 0 then mods = mods | Alt
     if (b & 16) != 0 then mods = mods | Ctrl
     val low = b & 3
     val action = mouseAction(b, fin)
-    val button = if (b & 64) != 0 || low == 3 then -1 else low
+    val button = if (b & 64) != 0 or low == 3 then -1 else low
     Found(Mouse(MouseEvent(action, button, x, y, mods)), used)
 
 // What a mouse report's button number `b` and final byte say the mouse did: 64 and up are the wheel,
@@ -328,7 +328,7 @@ class Decoder()
 private mouseAction(b: int, fin: char) -> MouseAction
 mouseAction(b, _)
   | (b & 64) != 0 = wheel(b & 3)
-  | (b & 32) != 0 && (b & 3) == 3 = Move
+  | (b & 32) != 0 and (b & 3) == 3 = Move
   | (b & 32) != 0 = Drag
 mouseAction(_, 'm') = Release
 mouseAction(_, _) = Press
@@ -356,7 +356,7 @@ tilde(_) = None
 // The modifiers a sequence's second parameter gives, one more than the bits of `Shift`, `Alt` and
 // `Ctrl`; none where there is no second parameter.
 private modifiers(params: Vector[int]) -> int =
-  if params.length < 2 || params(1) < 1 then 0 else (params(1) - 1) & (Shift | Alt | Ctrl)
+  if params.length < 2 or params(1) < 1 then 0 else (params(1) - 1) & (Shift | Alt | Ctrl)
 
 // The numbers of a parameter string, separated by `;`; an empty one is 0, and a part that is not a
 // number ends them.
@@ -366,7 +366,7 @@ private numbers(text: string) -> Vector[int]
   for part in text.split(";")
     var n = 0
     for c in part.chars
-      if !('0' <= c <= '9') then return out.result()
+      if not ('0' <= c <= '9') then return out.result()
       n = n *| 10 +| (int(c) - int('0'))
     out.addOne(n)
   out.result()

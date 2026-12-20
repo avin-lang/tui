@@ -193,7 +193,7 @@ topMemBar(g: Grid, x: int, y: int, width: int, reserved: int, held: int, budget:
   g.text(x, y, "[")
   val share = (part: int) -> if budget > 0 then (if part >= budget then 1.0 else real(part) / real(budget)) else 0.0
   val mine = share(reserved)
-  if held > reserved && budget > 0
+  if held > reserved and budget > 0
     g.meter(x + 1, y, width, share(held), Style.fg(Blue), Style.fg(BrightBlack))
     val eighths = int(mine * real(width * 8) + 0.5)
     val cells = (eighths + 7) / 8
@@ -205,7 +205,7 @@ topMemBar(g: Grid, x: int, y: int, width: int, reserved: int, held: int, budget:
 // Whether `part` of `budget` in `width` cells falls on an exact half of an eighth, where top's
 // rounding (of the quotient first) and the gauge's (of the product first) may differ.
 onHalfEighth(part: int, budget: int, width: int) -> bool =
-  0 < part < budget && part * width * 16 % budget == 0 && part * width * 16 / budget % 2 == 1
+  0 < part < budget and part * width * 16 rem budget == 0 and part * width * 16 / budget rem 2 == 1
 
 @test("an eighths gauge of the reserved part then the rest of the held draws top's memory bar cell for cell")
 gaugeMatchesTopMemBar()
@@ -213,7 +213,7 @@ gaugeMatchesTopMemBar()
     for width in 1 ..< 13
       for reserved in 0 ..< budget + 3
         for held in reserved - 2 ..< budget + 4
-          if onHalfEighth(reserved, budget, width) || onHalfEighth(held, budget, width) then continue
+          if onHalfEighth(reserved, budget, width) or onHalfEighth(held, budget, width) then continue
           val want = Grid(width + 4, 1)
           topMemBar(want, 1, 0, width, reserved, held, budget)
           val got = Grid(width + 4, 1)
