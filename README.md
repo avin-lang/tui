@@ -9,7 +9,7 @@ The module is `dev.avinlang.tui`.
 
 ```hocon
 dependencies {
-  tui { git = "github.com/avin-lang/tui", version = "0.2.12" }
+  tui { git = "github.com/avin-lang/tui", version = "0.2.13" }
 }
 ```
 
@@ -183,7 +183,7 @@ than the answers, their keys show alone (`y  n`). A `Modal` of your own has a `t
 
 ```text
 modals.push(Confirm(s"Kill job $id?", "", yes -> if yes then kill(id), details = [("command", cmd)], yes = "kill", no = "cancel"))
-if !modals.handle(e) then handleBase(e)
+if not modals.handle(e) then handleBase(e)
 modals.draw(g, g.area())
 ```
 
