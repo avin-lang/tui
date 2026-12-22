@@ -52,11 +52,11 @@ class Screen(val width: int, val height: int)
         assert(synced, "synchronized output ended without beginning")
         synced = false
       return
-    val n = if params.isEmpty or params.contains(";") then 1 else params.toInt()
+    val n = if params.isEmpty or params.contains(";") then 1 else params.toInt
     if code == "H"
       val parts = params.split(";")
-      y = if params.isEmpty or parts(0).isEmpty then 0 else parts(0).toInt() - 1
-      x = if parts.length < 2 then 0 else parts(1).toInt() - 1
+      y = if params.isEmpty or parts(0).isEmpty then 0 else parts(0).toInt - 1
+      x = if parts.length < 2 then 0 else parts(1).toInt - 1
     elif code == "C"
       x = min(x + n, width - 1)
     elif code == "D"
@@ -68,8 +68,8 @@ class Screen(val width: int, val height: int)
       sgrParams(params)
     elif code == "r"
       val parts = params.split(";")
-      top = if params.isEmpty then 0 else parts(0).toInt() - 1
-      bottom = if params.isEmpty then height - 1 else parts(1).toInt() - 1
+      top = if params.isEmpty then 0 else parts(0).toInt - 1
+      bottom = if params.isEmpty then height - 1 else parts(1).toInt - 1
       assert(top < bottom, s"a scroll region of rows $top to $bottom")
       x = 0
       y = 0
@@ -107,7 +107,7 @@ class Screen(val width: int, val height: int)
     val p = params.split(";")
     var k = 0
     while k < p.length
-      val c = if p(k).isEmpty then 0 else p(k).toInt()
+      val c = if p(k).isEmpty then 0 else p(k).toInt
       if c == 0 then style = Style.plain()
       elif c == 1 or c == 2 or c == 3 or c == 4 or c == 7 then style = style.with(attribute(c))
       elif c == 22 then style = style.without(tui.Bold | tui.Dim)
@@ -122,8 +122,8 @@ class Screen(val width: int, val height: int)
       elif 100 <= c and c <= 107 then style = style.withBg(Basic(c - 100 + 8))
       elif c == 38 or c == 48
         val color =
-          if p(k + 1) == "5" then Indexed(p(k + 2).toInt())
-          else Rgb(p(k + 2).toInt(), p(k + 3).toInt(), p(k + 4).toInt())
+          if p(k + 1) == "5" then Indexed(p(k + 2).toInt)
+          else Rgb(p(k + 2).toInt, p(k + 3).toInt, p(k + 4).toInt)
         k += if p(k + 1) == "5" then 2 else 4
         style = if c == 38 then style.withFg(color) else style.withBg(color)
       else

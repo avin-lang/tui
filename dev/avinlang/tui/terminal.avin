@@ -93,7 +93,7 @@ isDumb(term: Option[string]) -> bool = term.getOrElse("") == "dumb"
 fallbackSize(columns: Option[string], lines: Option[string]) -> (int, int) =
   (positive(columns).getOrElse(80), positive(lines).getOrElse(24))
 
-private positive(text: Option[string]) -> Option[int] = text.flatMap(t -> t.trim.toIntOption()).filter(n -> n > 0)
+private positive(text: Option[string]) -> Option[int] = text.flatMap(t -> t.trim.toIntOption).filter(n -> n > 0)
 
 // A terminal held in raw mode on the alternate screen, from `open` until `close`.
 //

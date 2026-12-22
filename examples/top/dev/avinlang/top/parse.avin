@@ -22,12 +22,12 @@ parsePsLine(line: string) -> Option[Proc]
   val (f, command) = fields(line, 9)?
   Some(
     Proc(
-      f(0).toLongOption()?,
-      f(1).toLongOption()?,
+      f(0).toLongOption?,
+      f(1).toLongOption?,
       f(2),
-      f(3).toRealOption()?,
-      f(4).toRealOption()?,
-      f(5).toLongOption()?,
+      f(3).toRealOption?,
+      f(4).toRealOption?,
+      f(5).toLongOption?,
       parseClock(f(6))?,
       parseClock(f(7))?,
       f(8),
@@ -55,12 +55,12 @@ private isBlank(c: char) -> bool = c == ' ' or c == '\t'
 // there are, or `[d-]h:mm:ss[.hh]`.
 parseClock(text: string) -> Option[long]
   val dash = text.indexOf('-')
-  val days = if dash < 0 then long(0) else text.slice(0, dash).toLongOption()?
+  val days = if dash < 0 then long(0) else text.slice(0, dash).toLongOption?
   val parts = text.slice(dash + 1, text.byteLength).split(":")
   if not (2 <= parts.length <= 3) then return None
   val secs = hundredths(parts(parts.length - 1))?
-  val minutes = parts(parts.length - 2).toLongOption()?
-  val hours = if parts.length == 3 then parts(0).toLongOption()? else long(0)
+  val minutes = parts(parts.length - 2).toLongOption?
+  val hours = if parts.length == 3 then parts(0).toLongOption? else long(0)
   if days < 0 or hours < 0 or minutes < 0 then return None
   Some(((days * 24 + hours) * 60 + minutes) * 6000 + secs)
 
@@ -68,11 +68,11 @@ parseClock(text: string) -> Option[long]
 private hundredths(text: string) -> Option[long]
   val dot = text.indexOf('.')
   if dot < 0
-    val s = text.toLongOption()?
+    val s = text.toLongOption?
     return if s < 0 then None else Some(s * 100)
-  val whole = text.slice(0, dot).toLongOption()?
+  val whole = text.slice(0, dot).toLongOption?
   val frac = (text.slice(dot + 1, text.byteLength) + "00").take(2)
-  val f = frac.toLongOption()?
+  val f = frac.toLongOption?
   if whole < 0 or f < 0 then None else Some(whole * 100 + f)
 
 // What `sysctl hw.ncpu vm.loadavg kern.boottime hw.memsize vm.swapusage` printed, by name.
@@ -90,10 +90,10 @@ parseSysctl(text: string) -> Option[SystemInfo]
     if colon > 0 then values = values.updated(line.slice(0, colon).trim, line.slice(colon + 2, line.byteLength).trim)
   Some(
     SystemInfo(
-      values.get("hw.ncpu")?.toIntOption()?,
+      values.get("hw.ncpu")?.toIntOption?,
       parseLoad(values.get("vm.loadavg")?)?,
       parseBootTime(values.get("kern.boottime")?)?,
-      values.get("hw.memsize")?.toLongOption()?,
+      values.get("hw.memsize")?.toLongOption?,
       parseSwap(values.get("vm.swapusage")?)?
     )
   )
@@ -102,7 +102,7 @@ parseSysctl(text: string) -> Option[SystemInfo]
 parseLoad(text: string) -> Option[Load]
   val words = text.split(" ").filter(w -> w.nonEmpty and w != "{" and w != "}")
   if words.length != 3 then return None
-  Some(Load(words(0).toRealOption()?, words(1).toRealOption()?, words(2).toRealOption()?))
+  Some(Load(words(0).toRealOption?, words(1).toRealOption?, words(2).toRealOption?))
 
 // `{ sec = 1793409579, usec = 116790 } Fri Oct 30 21:19:39 2026`: the seconds.
 parseBootTime(text: string) -> Option[long]
@@ -111,7 +111,7 @@ parseBootTime(text: string) -> Option[long]
   if at < 0 then return None
   val start = at + label.byteLength
   val end = text.indexWhere(c -> not ('0' <= c <= '9'), start)
-  text.slice(start, if end < 0 then text.byteLength else end).toLongOption()
+  text.slice(start, if end < 0 then text.byteLength else end).toLongOption
 
 // `total = 4096.00M  used = 2390.75M  free = 1705.25M  (encrypted)`.
 parseSwap(text: string) -> Option[Swap]
@@ -131,7 +131,7 @@ parseSize(text: string) -> Option[long]
   val scale = unitScale(suffix)
   if scale == 0 then return None
   val number = if '0' <= suffix <= '9' then text else text.dropRight(1)
-  val n = number.toRealOption()?
+  val n = number.toRealOption?
   val bytes = n * real(scale) + 0.5
   if not (n >= 0.0) or not (bytes < 9.0e18) then None else Some(long(bytes))
 
@@ -168,14 +168,14 @@ parseVmStat(text: string) -> Option[VmStat]
   if at < 0 then return None
   val start = at + 13
   val end = header.indexOf(' ', start)
-  val pageSize = header.slice(start, if end < 0 then header.byteLength else end).toLongOption()?
+  val pageSize = header.slice(start, if end < 0 then header.byteLength else end).toLongOption?
   if pageSize <= 0 then return None
   var counts = HashMap[string, long]()
   for line in lines.drop(1)
     val colon = line.lastIndexOf(':')
     if colon > 0
       val name = line.slice(0, colon).replace("\"", "").trim
-      line.slice(colon + 1, line.byteLength).trim.stripSuffix(".").toLongOption() match
+      line.slice(colon + 1, line.byteLength).trim.stripSuffix(".").toLongOption match
         Some(n) -> counts = counts.updated(name, n)
         None -> ()
   Some(VmStat(pageSize, counts))

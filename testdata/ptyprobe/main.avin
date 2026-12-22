@@ -74,7 +74,7 @@ lastResize(term: Terminal) -> string
   last
 
 options(args: Vector[string]) -> Options =
-  if args.length > 1 then Options(escapeDelay = time.millis(long(args(1).toInt()))) else Options()
+  if args.length > 1 then Options(escapeDelay = time.millis(long(args(1).toInt))) else Options()
 
 main(args: Vector[string]) -> int
   process.env("PIDFILE") match

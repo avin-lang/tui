@@ -200,7 +200,7 @@ escapeNoLag()
   val shown = probeIn("xterm-256color", [], "esc", "sleep 1; printf '\\033'; sleep 0.6; printf q; sleep 0.5")
   val gap = shown.indexOf("ESCGAP=")
   assert(gap >= 0, s"the gap: $shown")
-  val ms = shown.drop(gap + 7).takeWhile(c -> c.isDigit or c == '-').toIntOption().getOrElse(-1)
+  val ms = shown.drop(gap + 7).takeWhile(c -> c.isDigit or c == '-').toIntOption.getOrElse(-1)
   assert(ms >= 400, s"Escape came $ms ms before q")
 
 @test("a longer escape delay holds an escape for the key after it, which then has Alt")
