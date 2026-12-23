@@ -64,4 +64,4 @@ glyphCluster(cluster: Cluster, glyphs: Glyphs) -> Cluster
   val cs = cluster.text.chars
   if cs.length != 1 then return cluster
   val a = asciiGlyph(cs(0))
-  if a == cs(0) then cluster else Cluster(a.toString(), 1)
+  if a == cs(0) then cluster else Cluster(a.toString, 1)

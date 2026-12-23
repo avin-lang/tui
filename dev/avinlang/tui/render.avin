@@ -342,7 +342,7 @@ private scrollRows(g: Grid, run: RowShift)
 private rowHash(g: Grid, y: int) -> long
   var h = long(0)
   for x in 0 ..< g.width
-    h = h *% 31 +% g(x, y).hash()
+    h = h *% 31 +% g(x, y).hash
   h
 
 // Whether row `a` of `g` holds the same cells as row `b` of `k`.

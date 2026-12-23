@@ -24,7 +24,7 @@ keys(term: Terminal) -> (string, bool)
     polls += 1
     term.poll(time.millis(100)) match
       Some(KeyPress(Char('q'), _)) -> return (typed, waited)
-      Some(KeyPress(Char(c), _)) -> typed = typed + c.toString()
+      Some(KeyPress(Char(c), _)) -> typed = typed + c.toString
       Some(Stop(_)) -> return (typed, waited)
       Some(_) -> ()
       None -> if typed == "" then waited = true
@@ -78,7 +78,7 @@ options(args: Vector[string]) -> Options =
 
 main(args: Vector[string]) -> int
   process.env("PIDFILE") match
-    Some(file) -> val _ = fs.writeText(file, process.pid().toString())
+    Some(file) -> val _ = fs.writeText(file, process.pid().toString)
     None -> ()
   if args(0) == "stop"
     return Terminal.use(Options(), stopped) match

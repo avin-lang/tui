@@ -119,7 +119,7 @@ class App(val sourceNote: string)
   // Keys while the filter is typed: text goes into it, and the rows narrow as it does.
   private filterKey(e: Event) -> Action
     e match
-      KeyPress(Char(c), mods) if (mods & Ctrl) == 0 -> filter = filter + c.toString()
+      KeyPress(Char(c), mods) if (mods & Ctrl) == 0 -> filter = filter + c.toString
       KeyPress(Backspace, _) -> filter = filter.dropRight(1)
       KeyPress(Enter, _) -> editingFilter = false
       KeyPress(Escape, _) ->

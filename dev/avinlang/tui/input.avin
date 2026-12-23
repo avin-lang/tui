@@ -40,7 +40,7 @@ keyName(k: Key, mods: int) -> string
 
 private baseName(k: Key) -> string
 baseName(Char(' ')) = "Space"
-baseName(Char(c)) = c.toString()
+baseName(Char(c)) = c.toString
 baseName(F(n)) = s"F$n"
 baseName(k) = s"$k"
 
@@ -279,7 +279,7 @@ class Decoder()
     if not (0x40 <= fin <= 0x7e) then return Skip(used - 1)
     val paramText = StringWriter()
     for k in i + 2 ..< j
-      paramText.write(char(at(k)).toString())
+      paramText.write(char(at(k)).toString)
     val text = paramText.text
     if text.startsWith("<") then return mouse(text.drop(1), char(fin), used)
     val params = numbers(text)

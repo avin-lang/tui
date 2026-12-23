@@ -97,7 +97,7 @@ A column of width 0 is flexible: it gets its `min` first, then a share of what i
 
 ```text
 val t = Table([Column("ID", 4, 1), Column("STATE", 0, min = 8), Column("COMMAND", 0, flex = 3)])
-t.drawSpans(g, body, jobs.map(j -> [Span(j.id.toString()), Span(j.state, Some(Style.fg(Green))), Span(j.cmd)]))
+t.drawSpans(g, body, jobs.map(j -> [Span(j.id.toString), Span(j.state, Some(Style.fg(Green))), Span(j.cmd)]))
 ```
 
 `header = false` leaves the headings out; `draw` with rows of strings works as before.
