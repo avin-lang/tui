@@ -1,1 +1,1 @@
-package { name = "tui", version = "0.2.14", avin = "0.0.82", description = "Terminal user interfaces: raw mode, a double-buffered cell grid drawn by difference, key and mouse input, layout, and widgets" }
+package { name = "tui", version = "0.2.15", avin = "0.0.83", description = "Terminal user interfaces: raw mode, a double-buffered cell grid drawn by difference, key and mouse input, layout, and widgets" }
