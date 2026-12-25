@@ -16,7 +16,7 @@ data Proc(
     cpuTime: long,
     userTime: long,
     state: string,
-    command: string
+    command: string,
 )
 
 impl Proc
@@ -55,7 +55,7 @@ data Sample(
     memory: Memory,
     swap: Swap,
     bootTime: long,
-    procs: Vector[Proc]
+    procs: Vector[Proc],
 )
 
 // Where samples come from. The one this program has runs the system's commands and reads their

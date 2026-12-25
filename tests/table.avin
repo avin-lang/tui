@@ -4,7 +4,8 @@ module tests
 // turned off, a selection out of range, and elision of wide text.
 import dev.avinlang.tui.{Column, Green, Grid, Rect, Red, Reverse, Span, Style, Table}
 
-minTable() -> Table = Table([Column("a", 0, min = 5), Column("b", 4), Column("c", 0, min = 3, flex = 2)])
+minTable() -> Table =
+  Table([Column("a", 0, min = 5), Column("b", 4), Column("c", 0, min = 3, flex = 2)])
 
 @test("flexible columns get their minimums first and share the rest by weight")
 tableMinFlex()
@@ -31,8 +32,8 @@ tableStyledCells()
     g.area(),
     [
       [Span("1"), Span("ok", Some(Style.fg(Green)))],
-      [Span("2"), Span("bad", Some(Style.fg(Red)))]
-    ]
+      [Span("2"), Span("bad", Some(Style.fg(Red)))],
+    ],
   )
   assertEq(rows(g), ["n   s   ", "1   ok  ", "2   bad "])
   assertEq(g(0, 1).style, t.rowStyle)
@@ -96,7 +97,10 @@ second(texts: Vector[string]) -> Vector[Vector[Span]] = texts.map(t -> [Span("")
 @test("a flexible column is held to its max, and what it gives up goes to the others")
 tableMax()
   assertEq(Table([Column("a", 0, max = 3), Column("b", 0)]).widths(20), [3, 16])
-  assertEq(Table([Column("a", 0, max = 2), Column("b", 0, flex = 2), Column("c", 0)]).widths(22), [2, 12, 6])
+  assertEq(
+    Table([Column("a", 0, max = 2), Column("b", 0, flex = 2), Column("c", 0)]).widths(22),
+    [2, 12, 6],
+  )
   assertEq(Table([Column("a", 0, max = 3), Column("b", 0, max = 4)]).widths(20), [3, 4])
   assertEq(Table([Column("a", 0, min = 5, max = 2), Column("b", 0)]).widths(20), [5, 14])
   assertEq(Table([Column("a", 0, max = 30), Column("b", 0)]).widths(21), [10, 10])
@@ -111,9 +115,11 @@ tableMax()
 
 @test("a fit column is as wide as its widest cell, between its min and max")
 tableFit()
-  val fit = (min: int, max: int) -> Table(
-    [Column("n", 2), Column("L", 0, min = min, max = max, fit = true), Column("c", 0)]
-  )
+  val fit = (min: int, max: int) -> Table([
+    Column("n", 2),
+    Column("L", 0, min = min, max = max, fit = true),
+    Column("c", 0),
+  ])
   assertEq(fit(0, 0).widths(30, second(["ab", "abcd", ""])), [2, 4, 22])
   assertEq(fit(0, 3).widths(30, second(["ab", "abcd"])), [2, 3, 23])
   assertEq(fit(6, 0).widths(30, second(["ab", "abcd"])), [2, 6, 20])
@@ -127,7 +133,10 @@ tableFit()
   // measured against no rows at all, it is left out
   assertEq(fit(0, 0).widths(30), [2, 0, 27])
   // its width and flex are not used
-  assertEq(Table([Column("L", 9, flex = 5, fit = true), Column("c", 0)]).widths(20, [[Span("abc")]]), [3, 16])
+  assertEq(
+    Table([Column("L", 9, flex = 5, fit = true), Column("c", 0)]).widths(20, [[Span("abc")]]),
+    [3, 16],
+  )
 
 @test("a fit column is as wide as the widest of its heading and its cells")
 tableFitHeading()
@@ -147,7 +156,10 @@ tableFitHeading()
   assertEq(capped.widths(30, second(["", ""])), [2, 3, 23])
   assertEq(capped.widths(30, second(["abcdefg"])), [2, 3, 23])
   // no heading and no content: left out
-  assertEq(Table([Column("n", 2), Column("", 0, fit = true), Column("c", 0)]).widths(30, second(["", ""])), [2, 0, 27])
+  assertEq(
+    Table([Column("n", 2), Column("", 0, fit = true), Column("c", 0)]).widths(30, second(["", ""])),
+    [2, 0, 27],
+  )
   // with the headings off, the heading does not count
   val bare = Table([Column("n", 2), Column("LABEL", 0, fit = true), Column("c", 0)])
   bare.header = false
@@ -171,7 +183,11 @@ tableFitGivesWay()
   val m = Table([Column("L", 0, fit = true), Column("c", 0, min = 6, keep = 2)])
   assertEq(m.widths(10, [[Span("abcdef")]]), [3, 6])
   // the last fit column gives way first
-  val two = Table([Column("A", 0, min = 1, fit = true), Column("B", 0, min = 1, fit = true), Column("c", 0, keep = 3)])
+  val two = Table([
+    Column("A", 0, min = 1, fit = true),
+    Column("B", 0, min = 1, fit = true),
+    Column("c", 0, keep = 3),
+  ])
   val both = [[Span("aaaa"), Span("bbbb")]]
   assertEq(two.widths(13, both), [4, 4, 3])
   assertEq(two.widths(11, both), [4, 2, 3])
@@ -180,12 +196,25 @@ tableFitGivesWay()
   assertEq(two.widths(5, both), [1, 0, 3])
   assertEq(two.widths(4, both), [0, 0, 4])
   // with no flexible column, it gives way to the fixed ones
-  assertEq(Table([Column("a", 4), Column("L", 0, min = 2, fit = true)]).widths(8, [[Span(""), Span("abcdef")]]), [4, 3])
+  assertEq(
+    Table([Column("a", 4), Column("L", 0, min = 2, fit = true)]).widths(
+      8,
+      [[Span(""), Span("abcdef")]],
+    ),
+    [4, 3],
+  )
 
 @test("a fit column is drawn at its width, cut with an ellipsis where it gives way")
 tableFitDraws()
-  val t = Table([Column("ID", 2, 1), Column("LABEL", 0, min = 5, max = 8, fit = true), Column("CMD", 0, keep = 3)])
-  val rs = [[Span("1"), Span("build"), Span("make")], [Span("2"), Span("a-very-long-label"), Span("ls")]]
+  val t = Table([
+    Column("ID", 2, 1),
+    Column("LABEL", 0, min = 5, max = 8, fit = true),
+    Column("CMD", 0, keep = 3),
+  ])
+  val rs = [
+    [Span("1"), Span("build"), Span("make")],
+    [Span("2"), Span("a-very-long-label"), Span("ls")],
+  ]
   val g = Grid(20, 3)
   t.drawSpans(g, g.area(), rs)
   assertEq(rows(g), ["ID LABEL    CMD     ", " 1 build    make    ", " 2 a-very-… ls      "])
@@ -203,10 +232,13 @@ topLabelWidth(base: Vector[Column], width: int, longest: int) -> int
     fixed += c.width
   val room = width - fixed - base.length - 20
   val cap = if room < 24 then room else 24
-  val w = if longest < 5 then (if 5 < cap then 5 else cap) else if longest < cap then longest else cap
+  val w =
+    if longest < 5 then (if 5 < cap then 5 else cap) else if longest < cap then longest else cap
   if w < 5 then 0 else w
 
-@test("a fit LABEL before a flexible COMMAND that keeps 20 sizes as marshal top's hand-made column does")
+@test(
+  "a fit LABEL before a flexible COMMAND that keeps 20 sizes as marshal top's hand-made column does"
+)
 tableFitMatchesTop()
   val fixed = [
     Column("ID", 5, 1),
@@ -218,16 +250,20 @@ tableFitMatchesTop()
     Column("PEAK", 5, 1),
     Column("STARTED", 11),
     Column("ELAPSED", 8, 1),
-    Column("DEADLINE", 8, 1)
+    Column("DEADLINE", 8, 1),
   ]
   val base = fixed ++ [Column("COMMAND", 0)]
-  val port = Table(fixed ++ [Column("LABEL", 0, min = 5, max = 24, fit = true), Column("COMMAND", 0, keep = 20)])
-  for width in 0 ..< 150
-    for longest in 0 ..< 32
+  val port = Table(fixed
+    ++ [Column("LABEL", 0, min = 5, max = 24, fit = true), Column("COMMAND", 0, keep = 20)])
+  for width in 0..<150
+    for longest in 0..<32
       val label = Vector.fill(longest, "x").mkString("")
       val row: Vector[Span] = Vector.fill(10, Span("")) ++ [Span(label), Span("cmd")]
       val lw = topLabelWidth(base, width, longest)
-      val want = if lw > 0 then Table(fixed ++ [Column("LABEL", lw), Column("COMMAND", 0)]).widths(width) else Table(
-        fixed ++ [Column("LABEL", 0, min = int.MaxValue), Column("COMMAND", 0)]
-      ).widths(width)
+      val want =
+        if lw > 0
+          Table(fixed ++ [Column("LABEL", lw), Column("COMMAND", 0)]).widths(width)
+        else
+          Table(fixed ++ [Column("LABEL", 0, min = int.MaxValue), Column("COMMAND", 0)])
+            .widths(width)
       assertEq(port.widths(width, [row]), want)

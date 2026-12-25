@@ -21,7 +21,8 @@ usage(Some(b), s) =
   val gone = HashMap[long, Proc]() ++ b.procs.map(p -> (p.pid, p))
   val wall = s.at - b.at
   val ticked = s.cores.nonEmpty and b.cores.length == s.cores.length
-  val cores = if ticked then b.cores.zip(s.cores).map(between) else s.cores.map(_ -> CpuShare(0.0, 0.0))
+  val cores =
+    if ticked then b.cores.zip(s.cores).map(between) else s.cores.map(_ -> CpuShare(0.0, 0.0))
   var procs = HashMap[long, real]()
   var userSum: long = 0
   var systemSum: long = 0
@@ -38,9 +39,8 @@ usage(Some(b), s) =
       else held(CpuShare(real(userSum) / capacity, real(systemSum) / capacity))
   Usage(total, cores, procs)
 
-private firstLook(procs: Vector[Proc]) -> Map[long, real] = HashMap[long, real]() ++ procs.map(
-  p -> (p.pid, p.cpuPercent)
-)
+private firstLook(procs: Vector[Proc]) -> Map[long, real] =
+  HashMap[long, real]() ++ procs.map(p -> (p.pid, p.cpuPercent))
 
 // The user and system hundredths `p` used since `before`, its earlier self. A process with no earlier
 // self, or one whose times went down (its pid was taken by a new process), started since: all its
@@ -73,7 +73,10 @@ private sumShares(a: Vector[Ticks], b: Vector[Ticks]) -> CpuShare
   shareOf(du, ds, dt)
 
 private shareOf(user: long, system: long, total: long) -> CpuShare =
-  if total <= 0 then CpuShare(0.0, 0.0) else held(CpuShare(real(user) / real(total), real(system) / real(total)))
+  if total <= 0
+    CpuShare(0.0, 0.0)
+  else
+    held(CpuShare(real(user) / real(total), real(system) / real(total)))
 
 // The share with each part at least 0 and the two together at most 1, the system's part cut first.
 private held(s: CpuShare) -> CpuShare

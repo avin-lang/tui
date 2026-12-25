@@ -133,7 +133,7 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
 
   // Writes to `out` the cells of `next` that differ from `shown`, and ends with the style reset.
   private draw(shown: Grid, next: Grid, out: StringWriter)
-    for y in 0 ..< next.height
+    for y in 0..<next.height
       var x = 0
       while x < next.width
         val cell = next(x, y)
@@ -216,7 +216,10 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
     if top == 0 and bottom == height - 1 then return reset + scroll
     val region = Csi + s"${top + 1};${bottom + 1}r" + scroll + Csi + "r"
     if bottom == height - 1
-      val lines = cursorMove(cursorX, cursorY, 0, top) + Csi + count + (if run.by > 0 then "M" else "L")
+      val lines = cursorMove(cursorX, cursorY, 0, top)
+        + Csi
+        + count
+        + (if run.by > 0 then "M" else "L")
       if lines.byteLength <= region.byteLength
         cursorX = -1
         cursorY = top
@@ -233,9 +236,11 @@ class Renderer(val mode: ColorMode, val scrolling: bool = true)
     if move.isEmpty or cursorY != y or cursorX < 0 or cursorX > x then return move
     val again = StringWriter()
     var bytes = 0
-    for col in cursorX ..< x
+    for col in cursorX..<x
       val c = next(col, y)
-      if c.style != current or c.isContinuation() or (col + 1 < next.width and next(col + 1, y).isContinuation())
+      if (c.style != current
+          or c.isContinuation()
+          or (col + 1 < next.width and next(col + 1, y).isContinuation()))
         return move
       bytes += c.text.byteLength
       if bytes >= move.byteLength then return move
@@ -264,16 +269,16 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
   val h = next.height
   val oldHash = Array.fill(h, long(0))
   val newHash = Array.fill(h, long(0))
-  for y in 0 ..< h
+  for y in 0..<h
     oldHash(y) = rowHash(shown, y)
     newHash(y) = rowHash(next, y)
   val from = Array.fill(h, -1)
   val taken = Array.fill(h, false)
-  for y in 0 ..< h
+  for y in 0..<h
     var inNew = 0
     var inOld = 0
     var at = -1
-    for z in 0 ..< h
+    for z in 0..<h
       if newHash(z) == newHash(y) then inNew += 1
       if oldHash(z) == newHash(y)
         inOld += 1
@@ -281,15 +286,23 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
     if inNew == 1 and inOld == 1 and sameRow(shown, at, next, y)
       from(y) = at
       taken(at) = true
-  for y in 1 ..< h
+  for y in 1..<h
     val old = from(y - 1) + 1
-    if from(y) < 0 and from(y - 1) >= 0 and old < h and not taken(old) and sameRow(shown, old, next, y)
+    if (from(y) < 0
+        and from(y - 1) >= 0
+        and old < h
+        and not taken(old)
+        and sameRow(shown, old, next, y))
       from(y) = old
       taken(old) = true
   var y = h - 2
   while y >= 0
     val old = from(y + 1) - 1
-    if from(y) < 0 and from(y + 1) >= 0 and old >= 0 and not taken(old) and sameRow(shown, old, next, y)
+    if (from(y) < 0
+        and from(y + 1) >= 0
+        and old >= 0
+        and not taken(old)
+        and sameRow(shown, old, next, y))
       from(y) = old
       taken(old) = true
     y -= 1
@@ -317,7 +330,7 @@ private shiftedRuns(shown: Grid, next: Grid) -> Buffer[RowShift]
 // where they stand now.
 private worthTrying(run: RowShift, screen: Grid, next: Grid) -> bool
   var differs = false
-  for y in run.top ..< run.bottom + 1
+  for y in run.top..<run.bottom + 1
     if not sameRow(screen, y + run.by, next, y) then return false
     if not sameRow(screen, y, next, y) then differs = true
   differs
@@ -328,7 +341,7 @@ private scrollRows(g: Grid, run: RowShift)
   val top = run.regionTop()
   val bottom = run.regionBottom()
   if run.by > 0
-    for y in top ..< bottom - run.by + 1
+    for y in top..<bottom - run.by + 1
       g.copyRow(y + run.by, y)
     g.fill(0, bottom - run.by + 1, g.width, run.by, Style.plain())
   else
@@ -341,12 +354,12 @@ private scrollRows(g: Grid, run: RowShift)
 // A hash of row `y`'s cells, equal for equal rows.
 private rowHash(g: Grid, y: int) -> long
   var h = long(0)
-  for x in 0 ..< g.width
+  for x in 0..<g.width
     h = h *% 31 +% g(x, y).hash
   h
 
 // Whether row `a` of `g` holds the same cells as row `b` of `k`.
 private sameRow(g: Grid, a: int, k: Grid, b: int) -> bool
-  for x in 0 ..< g.width
+  for x in 0..<g.width
     if g(x, a) != k(x, b) then return false
   true

@@ -1,8 +1,9 @@
 module dev.avinlang.top
 
 import dev.avinlang.tui.{
-  Backspace, Black, Bold, Char, Column, Ctrl, Cyan, Down, End, Enter, Escape, Event, F, Grid, Home, Key, KeyPress,
-  Mouse, PageDown, PageUp, Paste, Rect, Red, Rounded, ScrollDown, ScrollUp, Stop, Style, Table, Up, Yellow, textWidth
+  Backspace, Black, Bold, Char, Column, Ctrl, Cyan, Down, End, Enter, Escape, Event, F, Grid, Home,
+  Key, KeyPress, Mouse, PageDown, PageUp, Paste, Rect, Red, Rounded, ScrollDown, ScrollUp, Stop,
+  Style, Table, Up, Yellow, textWidth
 }
 
 // What the program does after a key: nothing beyond drawing again, end, or send `Terminate` to a
@@ -20,7 +21,7 @@ val columns: Vector[Column] = [
   Column("MEM%", 5, 1),
   Column("RES", 6, 1),
   Column("TIME+", 9, 1),
-  Column("COMMAND", 0)
+  Column("COMMAND", 0),
 ]
 
 // Which column each sort key sorts.
@@ -178,7 +179,7 @@ class App(val sourceNote: string)
     if area.isEmpty() then return
     val ws = table.widths(area.w)
     var x = area.x
-    for j in 0 ..< sortColumn(sortKey)
+    for j in 0..<sortColumn(sortKey)
       x += ws(j) + 1
     val j = sortColumn(sortKey)
     g.textIn(x, area.y, ws(j), columns(j).title, Style(Black, Cyan, Bold), columns(j).align, area)
@@ -190,7 +191,13 @@ class App(val sourceNote: string)
     val line = Rect(0, y, g.width, 1)
     g.fill(0, y, g.width, 1, Style.plain())
     if confirming is Some(p)
-      g.text(0, y, s"Send TERM to ${p.pid} (${shortName(p.command)})? y/n", Style(Black, Red, Bold), line)
+      g.text(
+        0,
+        y,
+        s"Send TERM to ${p.pid} (${shortName(p.command)})? y/n",
+        Style(Black, Red, Bold),
+        line,
+      )
       return
     if editingFilter
       g.text(0, y, s"Filter: $filter▏", Style(Black, Yellow, 0), line)
@@ -199,7 +206,8 @@ class App(val sourceNote: string)
     for (k, what) in footerKeys
       x = g.text(x, y, k, Style.plain().with(Bold), line)
       x = g.text(x, y, what, Style(Black, Cyan, 0), line)
-    val note = if message.nonEmpty then message else if filter.nonEmpty then s"filter: $filter" else ""
+    val note =
+      if message.nonEmpty then message else if filter.nonEmpty then s"filter: $filter" else ""
     if note.nonEmpty and x + 1 < g.width
       g.textIn(x + 1, y, g.width - x - 1, note, Style.fg(Yellow), 1, line)
 
@@ -227,7 +235,7 @@ val footerKeys: Vector[(string, string)] = [
   ("T", "TIME   "),
   ("N", "PID    "),
   ("k", "Kill   "),
-  ("q", "Quit   ")
+  ("q", "Quit   "),
 ]
 
 // What the help shows.
@@ -241,7 +249,7 @@ helpLines(sourceNote: string) -> Vector[string] = [
   "q  F10          quit",
   "",
   "CPU% is of one processor, from processor time between two looks.",
-  s"Numbers from $sourceNote."
+  s"Numbers from $sourceNote.",
 ]
 
 // The last part of a path: the program's own name.

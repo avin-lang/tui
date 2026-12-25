@@ -258,7 +258,9 @@ tableTiny()
   t.draw(g, Rect(0, 1, 0, 1), numbered(5))
   assertEq(g.rowText(1), "          ")
 
-@test("column widths: fixed ones as given, the flexible share what is left, the last taking the rest")
+@test(
+  "column widths: fixed ones as given, the flexible share what is left, the last taking the rest"
+)
 tableWidths()
   val t = Table([Column("a", 0), Column("b", 4), Column("c", 0)])
   assertEq(t.widths(20), [7, 4, 7])

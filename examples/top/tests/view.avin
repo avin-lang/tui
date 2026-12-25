@@ -2,10 +2,18 @@ module tests
 
 // The table's rows: sorting, filtering, the tree, and the text of each cell.
 import dev.avinlang.top.{
-  ByCpu, ByMem, ByPid, ByTime, Row, bytes, cells, clock, filterRows, kib, sortRows, sortTitle, treeRows, uptime
+  ByCpu, ByMem, ByPid, ByTime, Row, bytes, cells, clock, filterRows, kib, sortRows, sortTitle,
+  treeRows, uptime
 }
 
-row(pid: long, cpu: real = 0.0, ppid: long = 1, command: string = "cmd", rss: long = 1000, time: long = 0) -> Row =
+row(
+    pid: long,
+    cpu: real = 0.0,
+    ppid: long = 1,
+    command: string = "cmd",
+    rss: long = 1000,
+    time: long = 0,
+) -> Row =
   Row(proc(pid, ppid, command, time, time, rss), cpu, "")
 
 // The rows' pids, in order, separated by blanks.
@@ -41,7 +49,11 @@ sortTitles()
 
 @test("the filter keeps commands holding its text, letter case aside")
 filter()
-  val rows = [row(1, command = "/usr/bin/Safari"), row(2, command = "zsh"), row(3, command = "safaridriver")]
+  val rows = [
+    row(1, command = "/usr/bin/Safari"),
+    row(2, command = "zsh"),
+    row(3, command = "safaridriver"),
+  ]
   assertEq(pids(filterRows(rows, "safari")), "1 3")
   assertEq(pids(filterRows(rows, "SAFARI")), "1 3")
   assertEq(pids(filterRows(rows, "")), "1 2 3")
@@ -50,12 +62,18 @@ filter()
 
 @test("the filter matches text beyond ASCII and spaces")
 filterUnicode()
-  val rows = [row(1, command = "Grüße App"), row(2, command = "日本語 tool"), row(3, command = "plain")]
+  val rows = [
+    row(1, command = "Grüße App"),
+    row(2, command = "日本語 tool"),
+    row(3, command = "plain"),
+  ]
   assertEq(pids(filterRows(rows, "grüße")), "1")
   assertEq(pids(filterRows(rows, "日本")), "2")
   assertEq(pids(filterRows(rows, "e a")), "1")
 
-@test("the tree puts each process under its parent, siblings in the order given, with branches drawn")
+@test(
+  "the tree puts each process under its parent, siblings in the order given, with branches drawn"
+)
 tree()
   val rows = [
     row(1, ppid = 0, command = "launchd"),
@@ -63,11 +81,14 @@ tree()
     row(11, ppid = 10, command = "a1"),
     row(12, ppid = 10, command = "a2"),
     row(20, ppid = 1, command = "b"),
-    row(21, ppid = 20, command = "b1")
+    row(21, ppid = 20, command = "b1"),
   ]
   val t = treeRows(rows)
   assertEq(pids(t), "1 10 11 12 20 21")
-  assertEq(t.map(r -> r.branch + r.proc.command), ["launchd", "├─ a", "│  ├─ a1", "│  └─ a2", "└─ b", "   └─ b1"])
+  assertEq(
+    t.map(r -> r.branch + r.proc.command),
+    ["launchd", "├─ a", "│  ├─ a1", "│  └─ a2", "└─ b", "   └─ b1"],
+  )
 
 @test("the tree keeps the order of the rows it is given among siblings")
 treeOrder()

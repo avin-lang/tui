@@ -1,6 +1,8 @@
 module dev.avinlang.top
 
-import dev.avinlang.tui.{Bold, BrightBlack, Color, Cyan, Green, Grid, Magenta, Rect, Red, Style, Yellow, textWidth}
+import dev.avinlang.tui.{
+  Bold, BrightBlack, Color, Cyan, Green, Grid, Magenta, Rect, Red, Style, Yellow, textWidth
+}
 
 // The top of the screen, in two halves side by side: on the left a meter per processor (or one for
 // all of them where the source cannot tell them apart), then memory and swap; on the right the
@@ -17,18 +19,20 @@ drawHeader(g: Grid, s: Sample, u: Usage) -> int
       val m = cpuMeter(s"$i", c)
       if i < firstHalf then left.addOne(m) else right.addOne(m)
   val m = s.memory
-  left.addOne(
-    (
-      "Mem",
-      [
-        (fraction(m.used, m.total), Green),
-        (fraction(m.compressed, m.total), Magenta),
-        (fraction(m.cached, m.total), Yellow)
-      ],
-      s"${bytes(m.used + m.compressed)}/${bytes(m.total)}"
-    )
-  )
-  left.addOne(("Swp", [(fraction(s.swap.used, s.swap.total), Red)], s"${bytes(s.swap.used)}/${bytes(s.swap.total)}"))
+  left.addOne((
+    "Mem",
+    [
+      (fraction(m.used, m.total), Green),
+      (fraction(m.compressed, m.total), Magenta),
+      (fraction(m.cached, m.total), Yellow),
+    ],
+    s"${bytes(m.used + m.compressed)}/${bytes(m.total)}",
+  ))
+  left.addOne((
+    "Swp",
+    [(fraction(s.swap.used, s.swap.total), Red)],
+    s"${bytes(s.swap.used)}/${bytes(s.swap.total)}",
+  ))
   val label = labelWidth(left, right)
   for (meter, i) in left.zipWithIndex
     drawMeter(g, Rect(0, i, half - 1, 1), label, meter)
@@ -38,7 +42,7 @@ drawHeader(g: Grid, s: Sample, u: Usage) -> int
   val info: Vector[(string, string)] = [
     ("Tasks: ", s"${s.procs.length}, $running running"),
     ("Load average: ", f"${s.load.one}%.2f ${s.load.five}%.2f ${s.load.fifteen}%.2f"),
-    ("Uptime: ", uptime(s.now - s.bootTime))
+    ("Uptime: ", uptime(s.now - s.bootTime)),
   ]
   val clip = Rect(half + 1, 0, g.width - half - 1, g.height)
   for ((name, value), i) in info.zipWithIndex
@@ -54,7 +58,7 @@ cpuMeter(label: string, c: CpuShare) -> (string, Vector[(real, Color)], string) 
 
 private labelWidth(
     a: Buffer[(string, Vector[(real, Color)], string)],
-    b: Buffer[(string, Vector[(real, Color)], string)]
+    b: Buffer[(string, Vector[(real, Color)], string)],
 ) -> int
   var w = 0
   for (l, _, _) in a
@@ -83,7 +87,7 @@ drawMeter(g: Grid, r: Rect, labelWidth: int, meter: (string, Vector[(real, Color
     sum += if share > 0.0 then share else 0.0
     val cells = sum * real(inner.w) + 0.5
     val upTo = if cells < real(inner.w) then int(cells) else inner.w
-    for i in from ..< upTo
+    for i in from..<upTo
       g.text(inner.x + i, r.y, "|", Style.fg(color).with(Bold), inner)
     if upTo > from then from = upTo
   g.text(inner.right() - textWidth(figure), r.y, figure, Style.fg(BrightBlack).with(Bold), inner)

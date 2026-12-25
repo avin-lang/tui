@@ -94,7 +94,7 @@ private class Wrapper(val width: int, val out: Builder[string, Vector[string]])
 
   // Puts `n` spaces on this row.
   spaces(n: int)
-    for _ in 0 ..< n
+    for _ in 0..<n
       row.write(" ")
     used += n
 
@@ -128,7 +128,7 @@ impl Grid
       style: Style = Style.plain(),
       overflow: Overflow = Wrap,
       align: int = -1,
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   ) -> int
     if r.w <= 0 then return 0
     val lines = overflow match
@@ -137,10 +137,15 @@ impl Grid
       Ellipsis -> text.split("\n").map(l -> fitted(l, r.w, glyphs)).toVector
     val c = r.intersect(clip)
     val shown = minOf(lines.length, maxOf(r.h, 0))
-    for k in 0 ..< shown
-      val line = if k == shown - 1 and shown < lines.length then withEllipsis(lines(k), r.w, glyphs) else lines(k)
+    for k in 0..<shown
+      val line =
+        if k == shown - 1 and shown < lines.length
+          withEllipsis(lines(k), r.w, glyphs)
+        else
+          lines(k)
       val lw = textWidth(line)
-      val before = if align < 0 or lw >= r.w then 0 else if align == 0 then (r.w - lw) / 2 else r.w - lw
+      val before =
+        if align < 0 or lw >= r.w then 0 else if align == 0 then (r.w - lw) / 2 else r.w - lw
       self.text(r.x + before, r.y + k, line, style, c)
     lines.length
 
@@ -151,10 +156,10 @@ impl Grid
       width: int,
       style: Style = Style.plain(),
       ch: char = '─',
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   )
     val c = clip.intersect(area())
-    for i in 0 ..< maxOf(width, 0)
+    for i in 0..<maxOf(width, 0)
       if c.contains(x + i, y) then putChar(x + i, y, ch, style)
 
   // Draws a vertical line of `ch`, `height` rows down from column `x` of row `y`.
@@ -164,10 +169,10 @@ impl Grid
       height: int,
       style: Style = Style.plain(),
       ch: char = '│',
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   )
     val c = clip.intersect(area())
-    for i in 0 ..< maxOf(height, 0)
+    for i in 0..<maxOf(height, 0)
       if c.contains(x, y + i) then putChar(x, y + i, ch, style)
 
   // Draws pieces of text one after another along row `y` from column `x`, each in its own style or,
@@ -177,7 +182,7 @@ impl Grid
       y: int,
       parts: Vector[Span],
       style: Style = Style.plain(),
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   ) -> int
     var col = x
     for p in parts
@@ -202,7 +207,7 @@ impl Grid
       clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
       sep: int = 1,
       gap: int = 2,
-      cut: bool = false
+      cut: bool = false,
   ) -> int
     val c = clip.intersect(area())
     val between = maxOf(sep, 0)
@@ -227,7 +232,7 @@ impl Grid
       labelStyle: Style = Style.plain().with(Bold),
       valueStyle: Style = Style.plain(),
       gap: int = 1,
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   ) -> int
     if r.isEmpty() then return 0
     var widest = 0
@@ -236,8 +241,9 @@ impl Grid
     val valueX = r.x + widest + maxOf(gap, 0)
     val c = r.intersect(clip)
     val n = minOf(pairs.length, r.h)
-    for k in 0 ..< n
+    for k in 0..<n
       val (label, value) = pairs(k)
       text(r.x, r.y + k, fitted(label, r.w, glyphs), labelStyle, c)
-      if valueX < r.right() then text(valueX, r.y + k, fitted(value, r.right() - valueX, glyphs), valueStyle, c)
+      if valueX < r.right()
+        text(valueX, r.y + k, fitted(value, r.right() - valueX, glyphs), valueStyle, c)
     n

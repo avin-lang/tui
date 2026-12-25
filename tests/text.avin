@@ -2,7 +2,9 @@ module tests
 
 // Wrapping text by word, the ellipsis, blocks of text drawn into a rectangle, and the small helpers:
 // lines, spans, key hints and labelled values.
-import dev.avinlang.tui.{Black, Bold, Cyan, Ellipsis, Grid, Rect, Span, Style, WrapChars, wrap, wrapChars, withEllipsis}
+import dev.avinlang.tui.{
+  Black, Bold, Cyan, Ellipsis, Grid, Rect, Span, Style, WrapChars, wrap, wrapChars, withEllipsis
+}
 
 @test("text wraps at spaces, dropping the spaces where it breaks")
 wrapWords()
@@ -140,7 +142,18 @@ keyHintsJoined()
   val g = Grid(24, 1)
   val bold = Style.plain().with(Bold)
   val bar = Style(Black, Cyan, 0)
-  assertEq(g.keyHints(0, 0, [("h", "Help "), ("Enter", "Log "), ("q", "Quit ")], bold, bar, sep = 0, gap = 0), 21)
+  assertEq(
+    g.keyHints(
+      0,
+      0,
+      [("h", "Help "), ("Enter", "Log "), ("q", "Quit ")],
+      bold,
+      bar,
+      sep = 0,
+      gap = 0,
+    ),
+    21,
+  )
   assertEq(g.rowText(0), "hHelp EnterLog qQuit    ")
   assertEq(g(20, 0).style, bar)
   assertEq(g(0, 0).style, bold)
@@ -200,7 +213,7 @@ wrapByChars()
   assertEq(wrapChars("abc", 0), [])
   assertEq(wrapChars("abc", -1), [])
   val text = "make -C build CC=clang CFLAGS='-O2 -g' all  test"
-  for w in 1 ..< 20
+  for w in 1..<20
     assertEq(wrapChars(text, w).mkString(""), text)
 
 @test("wrapping by characters: each line of the text on its own, wide characters whole, marks kept")

@@ -10,7 +10,7 @@ texts(text: string) -> Vector[string] = clusters(text).map(c -> c.text)
 
 @test("printable ASCII is one column each, space and tilde included")
 ascii()
-  for n in 0x20 ..< 0x7f
+  for n in 0x20..<0x7f
     assertEq(charWidth(char(n)), 1)
   assertEq(textWidth("hello, world"), 12)
   assertEq(textWidth(""), 0)
@@ -106,7 +106,10 @@ flags()
 @test("control characters are each a cluster of U+FFFD, one column, never joined")
 controls()
   assertEq(texts("a\tb"), ["a", "\u{fffd}", "b"])
-  assertEq(texts("\u{0}\u{1b}\u{7f}\u{85}\u{9f}"), ["\u{fffd}", "\u{fffd}", "\u{fffd}", "\u{fffd}", "\u{fffd}"])
+  assertEq(
+    texts("\u{0}\u{1b}\u{7f}\u{85}\u{9f}"),
+    ["\u{fffd}", "\u{fffd}", "\u{fffd}", "\u{fffd}", "\u{fffd}"],
+  )
   assertEq(texts("\n\u{301}"), ["\u{fffd}"])
   assertEq(tui.sanitize('\u{7}'), '\u{fffd}')
   assertEq(tui.sanitize('a'), 'a')

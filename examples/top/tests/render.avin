@@ -2,8 +2,13 @@ module tests
 
 // The screen drawn into grids with no terminal: the header, the table, the bottom line and the help,
 // at sizes from nothing to large.
-import dev.avinlang.top.{App, CpuShare, Sample, Ticks, Usage, cpuMeter, drawHeader, drawMeter, fraction, usage}
-import dev.avinlang.tui.{Char, Cyan, Default, Enter, Grid, Green, KeyPress, Paste, Rect, Red, Reverse, textWidth}
+import dev.avinlang.top.{
+  App, CpuShare, Sample, Ticks, Usage, cpuMeter, drawHeader, drawMeter, fraction, usage
+}
+
+import dev.avinlang.tui.{
+  Char, Cyan, Default, Enter, Grid, Green, KeyPress, Paste, Rect, Red, Reverse, textWidth
+}
 
 rows(g: Grid) -> Vector[string] = Vector.tabulate(g.height, y -> g.rowText(y))
 
@@ -20,9 +25,9 @@ screen() -> (App, Sample, Usage)
         command = "/Applications/Some App.app/Contents/MacOS/Some App",
         cpu = 0,
         user = 0,
-        rss = 512000
-      )
-    ]
+        rss = 512000,
+      ),
+    ],
   )
   val b = sample(
     1000000,
@@ -35,9 +40,9 @@ screen() -> (App, Sample, Usage)
         command = "/Applications/Some App.app/Contents/MacOS/Some App",
         cpu = 150,
         user = 115,
-        rss = 512000
-      )
-    ]
+        rss = 512000,
+      ),
+    ],
   )
   val u = usage(Some(a), b)
   val app = App("tests")
@@ -64,7 +69,10 @@ screen80()
   assertEq(r(6), "     50 ed         40.0   0.4   4096   0:00.40 /usr/bin/zsh                     ")
   assertEq(r(7), "      1 ed         10.0   0.1   1000   0:00.10 /sbin/launchd                    ")
   assertEq(r(8), " ".repeat(80))
-  assertEq(r(23), "F1Help   /Filter tTree   PCPU%   MMEM%   TTIME   NPID    kKill   qQuit          ")
+  assertEq(
+    r(23),
+    "F1Help   /Filter tTree   PCPU%   MMEM%   TTIME   NPID    kKill   qQuit          ",
+  )
 
 @test("the selected row and the sorted column's heading are marked")
 marks()

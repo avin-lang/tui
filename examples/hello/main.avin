@@ -5,8 +5,8 @@ import avin.time
 import dev.avinlang.tui
 
 import dev.avinlang.tui.{
-  Bold, Char, Ctrl, Cyan, Event, Green, Grid, KeyPress, Mouse, Options, Paste, Rect, Resize, Rounded, Stop, Style,
-  Terminal, Yellow
+  Bold, Char, Ctrl, Cyan, Event, Green, Grid, KeyPress, Mouse, Options, Paste, Rect, Resize,
+  Rounded, Stop, Style, Terminal, Yellow
 }
 
 main() -> int = Terminal.use(Options(mouse = true), run).flatMap(r -> r) match
@@ -47,15 +47,24 @@ draw(g: Grid, keys: Buffer[string])
   val inside = r.inset(1)
   val secondsOfDay = time.now().epochMicros / 1000000 rem 86400
   val seconds = int(secondsOfDay rem 60)
-  val clock = s"${two(secondsOfDay / 3600)}:${two(secondsOfDay / 60 rem 60)}:${two(long(seconds))} UTC"
+  val clock =
+    s"${two(secondsOfDay / 3600)}:${two(secondsOfDay / 60 rem 60)}:${two(long(seconds))} UTC"
   g.text(inside.x + 1, inside.y, clock, Style.fg(Yellow).with(Bold), inside)
-  g.meter(inside.x + 1, inside.y + 2, inside.w - 2, real(seconds) / 59.0, Style.fg(Green), Style.plain(), inside)
+  g.meter(
+    inside.x + 1,
+    inside.y + 2,
+    inside.w - 2,
+    real(seconds) / 59.0,
+    Style.fg(Green),
+    Style.plain(),
+    inside,
+  )
   g.text(
     inside.x + 1,
     inside.y + 4,
     "press q to quit; keys, clicks and pastes show below",
     Style.plain().with(tui.Dim),
-    inside
+    inside,
   )
   var row = inside.y + 6
   for k in keys

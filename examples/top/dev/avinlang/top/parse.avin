@@ -20,27 +20,25 @@ parsePs(text: string) -> Vector[Proc]
 // blanks.
 parsePsLine(line: string) -> Option[Proc]
   val (f, command) = fields(line, 9)?
-  Some(
-    Proc(
-      f(0).toLongOption?,
-      f(1).toLongOption?,
-      f(2),
-      f(3).toRealOption?,
-      f(4).toRealOption?,
-      f(5).toLongOption?,
-      parseClock(f(6))?,
-      parseClock(f(7))?,
-      f(8),
-      command
-    )
-  )
+  Some(Proc(
+    f(0).toLongOption?,
+    f(1).toLongOption?,
+    f(2),
+    f(3).toRealOption?,
+    f(4).toRealOption?,
+    f(5).toLongOption?,
+    parseClock(f(6))?,
+    parseClock(f(7))?,
+    f(8),
+    command,
+  ))
 
 // The first `n` blank-separated words of `line`, and what follows them with the blanks around it
 // taken off. `None` when the line has fewer than `n` words.
 fields(line: string, n: int) -> Option[(Vector[string], string)]
   val words = Vector.newBuilder[string]()
   var at = 0
-  for _ in 0 ..< n
+  for _ in 0..<n
     val start = line.indexWhere(c -> not isBlank(c), at)
     if start < 0 then return None
     val end = line.indexWhere(isBlank, start)
@@ -79,7 +77,9 @@ private hundredths(text: string) -> Option[long]
 data SystemInfo(cpus: int, load: Load, bootTime: long, memory: long, swap: Swap)
 
 // The names asked of `sysctl`.
-val sysctlNames: Vector[string] = ["hw.ncpu", "vm.loadavg", "kern.boottime", "hw.memsize", "vm.swapusage"]
+val sysctlNames: Vector[string] = [
+  "hw.ncpu", "vm.loadavg", "kern.boottime", "hw.memsize", "vm.swapusage"
+]
 
 // Reads `name: value` lines; a missing or unreadable value is `None`, naming nothing more, since the
 // header cannot be drawn without all of them. A machine with no swap prints totals of zero.
@@ -87,16 +87,18 @@ parseSysctl(text: string) -> Option[SystemInfo]
   var values = HashMap[string, string]()
   for line in text.lines
     val colon = line.indexOf(": ")
-    if colon > 0 then values = values.updated(line.slice(0, colon).trim, line.slice(colon + 2, line.byteLength).trim)
-  Some(
-    SystemInfo(
-      values.get("hw.ncpu")?.toIntOption?,
-      parseLoad(values.get("vm.loadavg")?)?,
-      parseBootTime(values.get("kern.boottime")?)?,
-      values.get("hw.memsize")?.toLongOption?,
-      parseSwap(values.get("vm.swapusage")?)?
-    )
-  )
+    if colon > 0
+      values = values.updated(
+        line.slice(0, colon).trim,
+        line.slice(colon + 2, line.byteLength).trim,
+      )
+  Some(SystemInfo(
+    values.get("hw.ncpu")?.toIntOption?,
+    parseLoad(values.get("vm.loadavg")?)?,
+    parseBootTime(values.get("kern.boottime")?)?,
+    values.get("hw.memsize")?.toLongOption?,
+    parseSwap(values.get("vm.swapusage")?)?,
+  ))
 
 // `{ 1.52 1.61 1.70 }`.
 parseLoad(text: string) -> Option[Load]
@@ -156,7 +158,7 @@ impl VmStat
     total,
     bytes("Pages active") + bytes("Pages wired down"),
     bytes("Pages occupied by compressor"),
-    bytes("Pages inactive")
+    bytes("Pages inactive"),
   )
 
 // `Mach Virtual Memory Statistics: (page size of 16384 bytes)`, then `Name:   1234.` lines.

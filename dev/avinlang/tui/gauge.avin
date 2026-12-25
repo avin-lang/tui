@@ -105,7 +105,7 @@ impl Grid
       clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
       eighths: bool = false,
       bars: bool = false,
-      label: string = ""
+      label: string = "",
   ) -> int
     if width <= 0 then return x
     val c = clip.intersect(area())
@@ -119,7 +119,7 @@ impl Grid
     if bars
       var col = left
       for (s, n) in segments.zip(gaugeBars(inner, segments, budget))
-        for _ in 0 ..< n
+        for _ in 0..<n
           cell(col, y, '|', s.style, c)
           col += 1
       while col < left + inner
@@ -128,7 +128,7 @@ impl Grid
     else if eighths
       val ends = boundaries(inner * 8, segments, budget)
       var j = 0
-      for i in 0 ..< inner
+      for i in 0..<inner
         val start = i * 8
         while j < ends.length and ends(j) <= start
           j += 1
@@ -143,12 +143,18 @@ impl Grid
             while k < ends.length and ends(k) <= ends(j)
               k += 1
             val behind = if k < ends.length then segments(k).style.fg else empty.bg
-            cell(left + i, y, gaugeBlocks.chars(covered), Style(s.style.fg, behind, s.style.attrs), c)
+            cell(
+              left + i,
+              y,
+              gaugeBlocks.chars(covered),
+              Style(s.style.fg, behind, s.style.attrs),
+              c,
+            )
     else
       var col = left
       for (s, n) in segments.zip(gaugeCells(inner, segments, budget))
         val ch = oneColumn(s.ch, '█')
-        for _ in 0 ..< n
+        for _ in 0..<n
           cell(col, y, ch, s.style, c)
           col += 1
       while col < left + inner
@@ -173,4 +179,5 @@ impl Grid
       col += cl.width
 
 // `ch` where it is one column wide and not a control character, and `instead` where it is not.
-private oneColumn(ch: char, instead: char) -> char = if charWidth(ch) == 1 and not ch.isControl then ch else instead
+private oneColumn(ch: char, instead: char) -> char =
+  if charWidth(ch) == 1 and not ch.isControl then ch else instead

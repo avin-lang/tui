@@ -5,7 +5,8 @@ module tests
 import dev.avinlang.tui as tui
 
 import dev.avinlang.tui.{
-  Basic, Bold, Cluster, Default, Dim, Grid, Indexed, Italic, Renderer, Reverse, Rgb, Style, Underline, cursorMove, sgr
+  Basic, Bold, Cluster, Default, Dim, Grid, Indexed, Italic, Renderer, Reverse, Rgb, Style,
+  Underline, cursorMove, sgr
 }
 
 import dev.avinlang.tui.{Basic16, Palette256, TrueColor}
@@ -33,7 +34,10 @@ after(first: Grid, mode: tui.ColorMode = TrueColor) -> Renderer
 drawn(r: Renderer, g: Grid) -> string
   val bytes = r.render(g)
   if bytes.isEmpty then return ""
-  assert(bytes.startsWith(tui.SyncBegin) and bytes.endsWith(tui.SyncEnd), s"no wrapper around $bytes")
+  assert(
+    bytes.startsWith(tui.SyncBegin) and bytes.endsWith(tui.SyncEnd),
+    s"no wrapper around $bytes",
+  )
   bytes.slice(tui.SyncBegin.byteLength, bytes.byteLength - tui.SyncEnd.byteLength)
 
 @test("the first frame clears the screen and writes only the cells that are not blank")
@@ -101,7 +105,10 @@ noRewriteAcrossStyles()
   assertEq(drawn(r, next), E + "H" + "a" + E + "C" + "b")
   val wide = write(grid(10, 1), 1, 0, "日")
   val rw = after(wide)
-  assertEq(drawn(rw, write(write(write(grid(10, 1), 1, 0, "日"), 0, 0, "a"), 3, 0, "b")), E + "H" + "a" + E + "2C" + "b")
+  assertEq(
+    drawn(rw, write(write(write(grid(10, 1), 1, 0, "日"), 0, 0, "a"), 3, 0, "b")),
+    E + "H" + "a" + E + "2C" + "b",
+  )
 
 @test("a styled cell sets its style before it and the frame resets the style at its end")
 styledCell()
@@ -211,7 +218,9 @@ wideAtEdge()
   assertEq(g.rowText(0), "ab ")
   assertEq(drawn(Renderer(TrueColor), g), Clear + "ab")
 
-@test("after the last column the cursor's place is not trusted, so the next change moves absolutely")
+@test(
+  "after the last column the cursor's place is not trusted, so the next change moves absolutely"
+)
 lastColumn()
   val r = after(grid(3, 2))
   assertEq(drawn(r, write(grid(3, 2), 2, 0, "z")), "  z")
@@ -234,7 +243,10 @@ invalidated()
 @test("a cell changed only in style is written again")
 styleOnly()
   val r = after(write(grid(3, 1), 0, 0, "a"))
-  assertEq(drawn(r, write(grid(3, 1), 0, 0, "a", Style.plain().with(Underline))), E + "H" + E + "4m" + "a" + E + "0m")
+  assertEq(
+    drawn(r, write(grid(3, 1), 0, 0, "a", Style.plain().with(Underline))),
+    E + "H" + E + "4m" + "a" + E + "0m",
+  )
 
 @test("a blank with a background is drawn, a blank without one is not")
 backgrounds()

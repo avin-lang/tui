@@ -194,7 +194,10 @@ class Decoder()
       if not final or seq != Partial then return seq
       // Cut short: escape and the bracket alone are Alt-[ (or Alt-O); longer, the escape is
       // Escape and the bytes after it are read again as keys.
-      return if i + 2 >= length() then Found(KeyPress(Char(char(c)), Alt), 2) else Found(KeyPress(Escape, 0), 1)
+      return if i + 2 >= length() then Found(
+        KeyPress(Char(char(c)), Alt),
+        2,
+      ) else Found(KeyPress(Escape, 0), 1)
     if c == EscByte
       // Escape before a sequence is that sequence with Alt; before nothing, Alt-Escape.
       if i + 2 >= length() then return if final then Found(KeyPress(Escape, Alt), 2) else Partial
@@ -218,9 +221,9 @@ class Decoder()
       0x09 -> Found(KeyPress(Tab, mods), 1)
       0x7f -> Found(KeyPress(Backspace, mods), 1)
       0x00 -> Found(KeyPress(Char(' '), mods | Ctrl), 1)
-      0x01 .. 0x1a -> Found(KeyPress(Char(char(b - 1 + int('a'))), mods | Ctrl), 1)
-      0x1c .. 0x1f -> Found(KeyPress(Char(char(b - 0x1c + int('4'))), mods | Ctrl), 1)
-      0x20 .. 0x7e -> Found(KeyPress(Char(char(b)), mods), 1)
+      0x01..0x1a -> Found(KeyPress(Char(char(b - 1 + int('a'))), mods | Ctrl), 1)
+      0x1c..0x1f -> Found(KeyPress(Char(char(b - 0x1c + int('4'))), mods | Ctrl), 1)
+      0x20..0x7e -> Found(KeyPress(Char(char(b)), mods), 1)
       _ -> utf8(i, mods)
 
   // A character of two to four bytes at `i`; a byte that starts none, or a sequence broken off, is
@@ -278,7 +281,7 @@ class Decoder()
     val used = j + 1 - i
     if not (0x40 <= fin <= 0x7e) then return Skip(used - 1)
     val paramText = StringWriter()
-    for k in i + 2 ..< j
+    for k in i + 2..<j
       paramText.write(char(at(k)).toString)
     val text = paramText.text
     if text.startsWith("<") then return mouse(text.drop(1), char(fin), used)
@@ -348,9 +351,9 @@ tilde(3) = Some(Delete)
 tilde(4 | 8) = Some(End)
 tilde(5) = Some(PageUp)
 tilde(6) = Some(PageDown)
-tilde(n @ 11 .. 15) = Some(F(n - 10))
-tilde(n @ 17 .. 21) = Some(F(n - 11))
-tilde(n @ 23 .. 24) = Some(F(n - 12))
+tilde(n @ 11..15) = Some(F(n - 10))
+tilde(n @ 17..21) = Some(F(n - 11))
+tilde(n @ 23..24) = Some(F(n - 12))
 tilde(_) = None
 
 // The modifiers a sequence's second parameter gives, one more than the bits of `Shift`, `Alt` and

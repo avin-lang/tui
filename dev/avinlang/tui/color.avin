@@ -15,8 +15,8 @@ data ColorMode
 // The red, green and blue the sixteen basic colours have in xterm's default palette, which is what a
 // colour is matched against when it is brought down to sixteen.
 private val basicRgb: Array[int] = [
-  0x000000, 0xcd0000, 0x00cd00, 0xcdcd00, 0x0000ee, 0xcd00cd, 0x00cdcd, 0xe5e5e5, 0x7f7f7f, 0xff0000, 0x00ff00,
-  0xffff00, 0x5c5cff, 0xff00ff, 0x00ffff, 0xffffff
+  0x000000, 0xcd0000, 0x00cd00, 0xcdcd00, 0x0000ee, 0xcd00cd, 0x00cdcd, 0xe5e5e5, 0x7f7f7f,
+  0xff0000, 0x00ff00, 0xffff00, 0x5c5cff, 0xff00ff, 0x00ffff, 0xffffff
 ]
 
 // The levels of each channel in the palette's 6 by 6 by 6 cube.
@@ -65,7 +65,7 @@ greyIndex(v) = 232 + (v - 8 + 5) / 10
 nearest16(r: int, g: int, b: int) -> int
   var best = 0
   var bestDistance = int.MaxValue
-  for i in 0 ..< 16
+  for i in 0..<16
     val d = distance(basicRgb(i), r, g, b)
     if d < bestDistance
       best = i

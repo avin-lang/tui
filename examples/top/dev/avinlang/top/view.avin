@@ -83,7 +83,7 @@ cells(r: Row) -> Vector[string] = [
   f"${r.proc.memPercent}%.1f",
   kib(r.proc.rssKb),
   clock(r.proc.cpuTime),
-  r.branch + r.proc.command
+  r.branch + r.proc.command,
 ]
 
 // A size in KiB as htop writes it: KiB up to 99999, then whole MiB up to 9999M, then GiB with one

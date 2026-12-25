@@ -22,8 +22,11 @@ private ptyRunFed(arg: string, feed: string) -> string
   val source = process.currentDir().getOrElse("") + "/testdata/ptyprobe"
   val built = Command(compiler, "build", source, "-o", dir + "/probe").output()
   assert(built.isOk, "building the probe failed")
-  val script = "(" + feed + ") | script -q /dev/null sh -c '\"$PROBE\" $ARG; echo STATUS=$?; stty -a'"
-  val shown = Command("sh", "-c", script).withEnv("PROBE", dir + "/probe").withEnv("ARG", arg).output()
+  val script = "("
+    + feed
+    + ") | script -q /dev/null sh -c '\"$PROBE\" $ARG; echo STATUS=$?; stty -a'"
+  val shown =
+    Command("sh", "-c", script).withEnv("PROBE", dir + "/probe").withEnv("ARG", arg).output()
   val _ = fs.removeDirAll(dir) // a temp directory that cannot be removed is no failure of the test
   shown.getOrElse("")
 
@@ -32,7 +35,10 @@ trapRestores()
   val shown = ptyRun("trap")
   val msg = shown.indexOf("boom")
   assert(msg >= 0, "the trap message")
-  assert(shown.indexOf("\u{1b}[?1049h") >= 0 and shown.indexOf("\u{1b}[?1049h") < msg, "entered before")
+  assert(
+    shown.indexOf("\u{1b}[?1049h") >= 0 and shown.indexOf("\u{1b}[?1049h") < msg,
+    "entered before",
+  )
   assert(shown.lastIndexOf(Leave) > msg, "the restore comes after the trap message")
   assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
@@ -42,7 +48,7 @@ exitRestores()
   assert(shown.contains("STATUS=3"), "the status of exit(3)")
   assert(
     shown.lastIndexOf(Leave) >= 0 and shown.indexOf("STATUS=3") > shown.lastIndexOf(Leave),
-    "restored before the shell"
+    "restored before the shell",
   )
   assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
 
@@ -55,7 +61,8 @@ closeRestores()
 
 @test("poll answers None while nothing is typed, then each key as it is typed, in order")
 pollReadsKeys()
-  val shown = ptyRunFed("keys", "sleep 1; printf ab; sleep 0.3; printf 'cé'; sleep 0.3; printf q; sleep 1")
+  val shown =
+    ptyRunFed("keys", "sleep 1; printf ab; sleep 0.3; printf 'cé'; sleep 0.3; printf q; sleep 1")
   assert(shown.contains("TYPED=abcé WAITED=true"), s"the keys: $shown")
   assert(shown.contains("STATUS=0"), "a normal end")
   assert(shown.contains("lflags: icanon") and shown.contains(" echo "), "cooked mode again")
@@ -65,21 +72,29 @@ redirectedRefused()
   val dir = fs.createTempDir("tui-pty-").getOrElse("")
   val compiler = process.env("AVIN_COMPILER").getOrElse("avin")
   val source = process.currentDir().getOrElse("") + "/testdata/ptyprobe"
-  assert(Command(compiler, "build", source, "-o", dir + "/probe").output().isOk, "building the probe")
+  assert(
+    Command(compiler, "build", source, "-o", dir + "/probe").output().isOk,
+    "building the probe",
+  )
   val shown = Command(
     "sh",
     "-c",
-    "(sleep 1) | script -q /dev/null sh -c '\"$PROBE\" close > \"$OUT\"; echo STATUS=$?'"
+    "(sleep 1) | script -q /dev/null sh -c '\"$PROBE\" close > \"$OUT\"; echo STATUS=$?'",
   ).withEnv("PROBE", dir + "/probe").withEnv("OUT", dir + "/out.txt").output().getOrElse("")
   val written = fs.readText(dir + "/out.txt").getOrElse("")
   val _ = fs.removeDirAll(dir) // a temp directory that cannot be removed is no failure of the test
   assert(shown.contains("STATUS=1"), "refused")
-  assert(written.contains("cannot open the terminal on standard output: not a terminal"), "the reason")
+  assert(
+    written.contains("cannot open the terminal on standard output: not a terminal"),
+    "the reason",
+  )
   assert(not written.contains("\u{1b}"), "no escape sequence reached the file")
 
 // The environment a probe runs in by default: a UTF-8 locale, and nothing set that chooses colour,
 // glyphs or size.
-private val Cleared: Vector[string] = ["LC_ALL", "LC_CTYPE", "NO_COLOR", "COLORTERM", "COLUMNS", "LINES"]
+private val Cleared: Vector[string] = [
+  "LC_ALL", "LC_CTYPE", "NO_COLOR", "COLORTERM", "COLUMNS", "LINES"
+]
 
 // Builds the probe and runs `inner` (a shell command naming it `$PROBE`) in a pty, with what `feed`
 // writes typed into it, under `TERM=term` and the variables of `env` set over `Cleared`; answers
@@ -89,7 +104,10 @@ private ptyIn(term: string, env: Vector[(string, string)], feed: string, inner: 
   assert(dir != "")
   val compiler = process.env("AVIN_COMPILER").getOrElse("avin")
   val source = process.currentDir().getOrElse("") + "/testdata/ptyprobe"
-  assert(Command(compiler, "build", source, "-o", dir + "/probe").output().isOk, "building the probe")
+  assert(
+    Command(compiler, "build", source, "-o", dir + "/probe").output().isOk,
+    "building the probe",
+  )
   var cmd = Command("sh", "-c", "(" + feed + ") | script -q /dev/null sh -c '" + inner + "'")
     .withEnv("PROBE", dir + "/probe")
     .withEnv("PIDFILE", dir + "/pid")
@@ -105,7 +123,12 @@ private ptyIn(term: string, env: Vector[(string, string)], feed: string, inner: 
   shown
 
 // The probe run with `arg` in a pty under `term` and `env`, then `stty -a`.
-private probeIn(term: string, env: Vector[(string, string)], arg: string, feed: string = "sleep 1") -> string =
+private probeIn(
+    term: string,
+    env: Vector[(string, string)],
+    arg: string,
+    feed: string = "sleep 1",
+) -> string =
   ptyIn(term, env, feed, "\"$PROBE\" " + arg + "; echo STATUS=$?; stty -a")
 
 // Whether the session `shown` ended with the terminal put back: after the alternate screen was
@@ -123,7 +146,10 @@ drawXterm256()
   val shown = probeIn("xterm-256color", [], "draw")
   assert(shown.contains("MODE=Palette256 GLYPHS=Unicode SIZE=80x24"), s"the mode: $shown")
   assert(shown.contains("┌─a") and shown.contains("…─┐"), "the box and its cut title")
-  assert(shown.contains("\u{1b}[38;5;196m") and shown.contains("\u{1b}[7m"), "the palette's red and reverse")
+  assert(
+    shown.contains("\u{1b}[38;5;196m") and shown.contains("\u{1b}[7m"),
+    "the palette's red and reverse",
+  )
   assert(restored(shown), "restored")
 
 @test("under COLORTERM=truecolor a frame is drawn in true colour")
@@ -143,7 +169,10 @@ drawScreen()
 drawTmuxAscii()
   val shown = probeIn("tmux-256color", [("LANG", "C")], "draw")
   assert(shown.contains("MODE=Palette256 GLYPHS=Ascii"), s"the mode: $shown")
-  assert(shown.contains("+-a") and shown.contains("fo...-+"), "the box in ASCII, its title cut with ...")
+  assert(
+    shown.contains("+-a") and shown.contains("fo...-+"),
+    "the box in ASCII, its title cut with ...",
+  )
   assert(shown.contains("#####"), "the meter in #")
   assert(allAscii(shown), "no byte beyond ASCII")
   assert(restored(shown), "restored")
@@ -167,7 +196,10 @@ drawNoColor()
 dumbRefused()
   val shown = probeIn("dumb", [], "draw")
   assert(shown.contains("STATUS=1"), s"refused: $shown")
-  assert(shown.contains("cannot open the terminal on TERM=dumb: a dumb terminal cannot move its cursor"), "why")
+  assert(
+    shown.contains("cannot open the terminal on TERM=dumb: a dumb terminal cannot move its cursor"),
+    "why",
+  )
   assert(not shown.contains("\u{1b}"), "no escape sequence")
 
 @test("standard input that is not a terminal is refused at once, and no escape is written")
@@ -179,14 +211,25 @@ stdinRefused()
 
 // The probe's `stop` mode, sent `sig` once it is waiting; answers what the pty showed.
 private stoppedBy(sig: string, term: string) -> string =
-  probeIn(term, [("LANG", "C")], "stop", "sleep 1.5; kill -" + sig + " $(cat \"$PIDFILE\"); sleep 1")
+  probeIn(
+    term,
+    [("LANG", "C")],
+    "stop",
+    "sleep 1.5; kill -" + sig + " $(cat \"$PIDFILE\"); sleep 1",
+  )
 
 @test("a session sent SIGHUP, as a dropped ssh connection sends, leaves the terminal restored")
 hangupRestores()
   val shown = stoppedBy("HUP", "xterm-256color")
-  assert(shown.contains("STOPPED=1") and shown.contains("STATUS=0"), s"stopped by the hangup: $shown")
+  assert(
+    shown.contains("STOPPED=1") and shown.contains("STATUS=0"),
+    s"stopped by the hangup: $shown",
+  )
   assert(restored(shown), "restored")
-  assert(shown.lastIndexOf(Leave) < shown.indexOf("STOPPED=1"), "restored before the program went on")
+  assert(
+    shown.lastIndexOf(Leave) < shown.indexOf("STOPPED=1"),
+    "restored before the program went on",
+  )
 
 @test("a session sent SIGTERM or SIGINT leaves the terminal restored, under screen and tmux too")
 terminateRestores()
@@ -197,7 +240,8 @@ terminateRestores()
 
 @test("Escape alone arrives at once, not with the next key")
 escapeNoLag()
-  val shown = probeIn("xterm-256color", [], "esc", "sleep 1; printf '\\033'; sleep 0.6; printf q; sleep 0.5")
+  val shown =
+    probeIn("xterm-256color", [], "esc", "sleep 1; printf '\\033'; sleep 0.6; printf q; sleep 0.5")
   val gap = shown.indexOf("ESCGAP=")
   assert(gap >= 0, s"the gap: $shown")
   val ms = shown.drop(gap + 7).takeWhile(c -> c.isDigit or c == '-').toIntOption.getOrElse(-1)
@@ -205,7 +249,12 @@ escapeNoLag()
 
 @test("a longer escape delay holds an escape for the key after it, which then has Alt")
 escapeDelayConfigured()
-  val shown = probeIn("xterm-256color", [], "esc 2000", "sleep 1; printf '\\033'; sleep 0.3; printf q; sleep 0.5")
+  val shown = probeIn(
+    "xterm-256color",
+    [],
+    "esc 2000",
+    "sleep 1; printf '\\033'; sleep 0.3; printf q; sleep 0.5",
+  )
   assert(shown.contains("ESCGAP=-1"), s"no Escape, only Alt-q: $shown")
   assert(restored(shown), "restored")
 
@@ -213,11 +262,17 @@ escapeDelayConfigured()
 sequencesInPty()
   val feed = "sleep 1; printf 'a\\033[Ab\\033OAc\\033[1~d\\033[4~e\\033[7~f\\033[8~g\\033OPh\\033[5~i'; sleep 0.3; printf q; sleep 1"
   val shown = probeIn("screen", [], "keys", feed)
-  assert(shown.contains("TYPED=abcdefghi "), s"only the characters, every sequence taken whole: $shown")
+  assert(
+    shown.contains("TYPED=abcdefghi "),
+    s"only the characters, every sequence taken whole: $shown",
+  )
 
-@test("a resize while the session runs arrives as Resize with the new size; no size at all is 80 by 24")
+@test(
+  "a resize while the session runs arrives as Resize with the new size; no size at all is 80 by 24"
+)
 resizeInPty()
-  val inner = "(sleep 1; stty cols 100 rows 30 < /dev/tty) & \"$PROBE\" resize; echo STATUS=$?; stty -a"
+  val inner =
+    "(sleep 1; stty cols 100 rows 30 < /dev/tty) & \"$PROBE\" resize; echo STATUS=$?; stty -a"
   val shown = ptyIn("xterm-256color", [], "sleep 2; printf q; sleep 1", inner)
   assert(shown.contains("RESIZED=100x30"), s"the new size: $shown")
   assert(restored(shown), "restored")

@@ -6,8 +6,8 @@ module tests
 import dev.avinlang.tui as tui
 
 import dev.avinlang.tui.{
-  Ascii, Cluster, Double, Grid, Heavy, Rect, Rounded, Scrollbar, Segment, Single, Style, Unicode, asciiGlyph,
-  detectGlyphs, fitted, glyphCluster, withEllipsis
+  Ascii, Cluster, Double, Grid, Heavy, Rect, Rounded, Scrollbar, Segment, Single, Style, Unicode,
+  asciiGlyph, detectGlyphs, fitted, glyphCluster, withEllipsis
 }
 
 @test("the first of LC_ALL, LC_CTYPE and LANG that is set and not empty decides")

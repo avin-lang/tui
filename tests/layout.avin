@@ -48,7 +48,10 @@ splitTiny()
 rectSplits()
   val r = Rect(0, 0, 5, 10)
   assertEq(r.rows([Fill(), Fill()], 2), [Rect(0, 0, 5, 4), Rect(0, 6, 5, 4)])
-  assertEq(r.rows([Fixed(1), Fill(), Fixed(1)]), [Rect(0, 0, 5, 1), Rect(0, 1, 5, 8), Rect(0, 9, 5, 1)])
+  assertEq(
+    r.rows([Fixed(1), Fill(), Fixed(1)]),
+    [Rect(0, 0, 5, 1), Rect(0, 1, 5, 8), Rect(0, 9, 5, 1)],
+  )
   assertEq(Rect(2, 1, 10, 3).columns([Fixed(4), Fill()]), [Rect(2, 1, 4, 3), Rect(6, 1, 6, 3)])
   assertEq(Rect(2, 1, 10, 3).columns([Fill(), Fill()], 1), [Rect(2, 1, 4, 3), Rect(7, 1, 5, 3)])
   assertEq(Rect(0, 0, 0, 0).columns([Fill(), Fixed(2)]), [Rect(0, 0, 0, 0), Rect(0, 0, 0, 0)])

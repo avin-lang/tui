@@ -6,7 +6,7 @@ data Scrollbar(
     track: Style = Style.fg(BrightBlack),
     thumb: Style = Style.plain(),
     trackCh: char = '│',
-    thumbCh: char = '█'
+    thumbCh: char = '█',
 )
 
 // Where the thumb of a scrollbar `height` cells high sits, as the first cell it covers and how many
@@ -42,6 +42,6 @@ impl Grid
     val c = r.intersect(area())
     val trackCh = oneColumn(bar.trackCh, '│')
     val thumbCh = oneColumn(bar.thumbCh, '█')
-    for k in 0 ..< r.h
+    for k in 0..<r.h
       if at <= k < at + size then cell(r.x, r.y + k, thumbCh, bar.thumb, c)
       else cell(r.x, r.y + k, trackCh, bar.track, c)

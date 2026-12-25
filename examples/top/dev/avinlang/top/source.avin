@@ -17,9 +17,20 @@ class CommandSource(): Source
       Some(v) -> v
       None -> return Err("could not read what vm_stat printed")
     val procs = parsePs(run("ps", ["-axo", psFormat])?)
-    Ok(Sample(at, now, info.cpus, [], info.load, vm.memory(info.memory), info.swap, info.bootTime, procs))
+    Ok(Sample(
+      at,
+      now,
+      info.cpus,
+      [],
+      info.load,
+      vm.memory(info.memory),
+      info.swap,
+      info.bootTime,
+      procs,
+    ))
 
-  override describe() -> string = "ps, sysctl and vm_stat: no command prints each processor's ticks, so one meter shows them all"
+  override describe() -> string =
+    "ps, sysctl and vm_stat: no command prints each processor's ticks, so one meter shows them all"
 
 // What `program` printed, or why it printed nothing.
 private run(program: string, args: Vector[string]) -> Result[string, string] =

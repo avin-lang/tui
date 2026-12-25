@@ -2,7 +2,8 @@ module tests
 
 // Segmented gauges: how the cells are shared out against a budget, and how the gauge is drawn.
 import dev.avinlang.tui.{
-  Blue, BrightBlack, Cyan, Green, Grid, Magenta, Rect, Red, Segment, Style, Yellow, gaugeCells, gaugeBars, gaugeEighths
+  Blue, BrightBlack, Cyan, Green, Grid, Magenta, Rect, Red, Segment, Style, Yellow, gaugeCells,
+  gaugeBars, gaugeEighths
 }
 
 @test("segments take their share of the budget, laid end to end")
@@ -86,11 +87,11 @@ gaugeExactHalves()
   // 15 of 22 in 11 cells is 7.5 cells; 15 / 22 * 11 falls just under it
   assertEq(gaugeCells(11, [Segment(0.0, s), Segment(15.0, s)], 22.0), [0, 8])
   assertEq(gaugeCells(11, [Segment(15.0, s)], 22.0), [8])
-  for k in 0 ..< 23
+  for k in 0..<23
     assertEq(gaugeCells(11, [Segment(real(k), s)], 22.0), [(k + 1) / 2])
-  for k in 0 ..< 101
+  for k in 0..<101
     assertEq(gaugeCells(10, [Segment(real(k), s)], 100.0), [(k + 5) / 10])
-  for k in 0 ..< 57
+  for k in 0..<57
     assertEq(gaugeCells(7, [Segment(real(k), s)], 56.0), [(k + 4) / 8])
   assertEq(gaugeCells(3, [Segment(1.0, s)], 2.0), [2])
   assertEq(gaugeCells(7, [Segment(1.0, s), Segment(1.0, s)], 2.0), [4, 3])
@@ -110,7 +111,7 @@ gaugeHalfNeighbours()
 @test("eighths: each boundary at the nearest eighth of a cell, halves rounding up")
 gaugeEighthCounts()
   val s = Style.fg(Green)
-  for k in 0 ..< 17
+  for k in 0..<17
     assertEq(gaugeEighths(1, [Segment(real(k), s)], 16.0), [(k + 1) / 2])
   assertEq(gaugeEighths(2, [Segment(3.0, s), Segment(2.0, s)], 8.0), [6, 4])
   assertEq(gaugeEighths(11, [Segment(0.0, s), Segment(15.0, s)], 22.0), [0, 60])
@@ -119,7 +120,10 @@ gaugeEighthCounts()
   assertEq(gaugeEighths(-2, [Segment(1.0, s)], 1.0), [0])
   assertEq(gaugeEighths(3, [], 1.0), [])
   assertEq(gaugeEighths(3, [Segment(1.0, s)], 0.0), [0])
-  assertEq(gaugeEighths(3, [Segment(0.0 / 0.0, s), Segment(-1.0, s), Segment(1.0, s)], 3.0), [0, 0, 8])
+  assertEq(
+    gaugeEighths(3, [Segment(0.0 / 0.0, s), Segment(-1.0, s), Segment(1.0, s)], 3.0),
+    [0, 0, 8],
+  )
 
 @test("an eighths gauge draws a part cell as a left block in the segment's colour on the empty background")
 gaugeEighthsDraw()
@@ -128,8 +132,17 @@ gaugeEighthsDraw()
   val empty = Style(BrightBlack, Red, 0)
   val g = Grid(4, 1)
   assertEq(
-    g.gauge(0, 0, 4, [Segment(3.0, cyan), Segment(2.0, blue)], 16.0, empty = empty, brackets = false, eighths = true),
-    4
+    g.gauge(
+      0,
+      0,
+      4,
+      [Segment(3.0, cyan), Segment(2.0, blue)],
+      16.0,
+      empty = empty,
+      brackets = false,
+      eighths = true,
+    ),
+    4,
   )
   // cyan ends at 6 eighths, blue at 10: cell 0 is cyan's, cell 1 blue's, the rest empty
   assertEq(g.rowText(0), "▊▎··")
@@ -142,7 +155,9 @@ gaugeEighthsDraw()
   assertEq(h(2, 0).style, cyan)
   assertEq(h(3, 0).style, blue)
 
-@test("an eighths gauge: a segment inside another's part cell is hidden, and each block width shows")
+@test(
+  "an eighths gauge: a segment inside another's part cell is hidden, and each block width shows"
+)
 gaugeEighthsInsideOneCell()
   val cyan = Style.fg(Cyan)
   val blue = Style.fg(Blue)
@@ -152,7 +167,7 @@ gaugeEighthsInsideOneCell()
   assertEq(g.rowText(0), "▎")
   assertEq(g(0, 0).style.fg, Cyan)
   val blocks = " ▏▎▍▌▋▊▉█"
-  for k in 1 ..< 9
+  for k in 1..<9
     val h = Grid(1, 1)
     h.gauge(0, 0, 1, [Segment(real(k), cyan)], 8.0, rest = '·', eighths = true)
     assertEq(h.rowText(0), blocks.chars(k).toString)
@@ -160,7 +175,9 @@ gaugeEighthsInsideOneCell()
   e.gauge(0, 0, 1, [Segment(0.0, cyan)], 8.0, eighths = true)
   assertEq(e.rowText(0), "·")
 
-@test("an eighths gauge: overflow cut at the end, no budget, tiny widths, wide characters and the clip")
+@test(
+  "an eighths gauge: overflow cut at the end, no budget, tiny widths, wide characters and the clip"
+)
 gaugeEighthsEdges()
   val cyan = Style.fg(Cyan)
   val g = Grid(5, 1)
@@ -191,13 +208,23 @@ gaugeEighthsEdges()
 // marshal top's memory bar as it draws it by hand: two meters, the reserved one over the held one.
 topMemBar(g: Grid, x: int, y: int, width: int, reserved: int, held: int, budget: int)
   g.text(x, y, "[")
-  val share = (part: int) -> if budget > 0 then (if part >= budget then 1.0 else real(part) / real(budget)) else 0.0
+  val share = (part: int) -> if budget > 0 then (if part >= budget then 1.0
+    else real(part) / real(budget)) else 0.0
   val mine = share(reserved)
   if held > reserved and budget > 0
     g.meter(x + 1, y, width, share(held), Style.fg(Blue), Style.fg(BrightBlack))
     val eighths = int(mine * real(width * 8) + 0.5)
     val cells = (eighths + 7) / 8
-    if cells > 0 then g.meter(x + 1, y, width, mine, Style.fg(Cyan), Style.fg(BrightBlack), Rect(x + 1, y, cells, 1))
+    if cells > 0
+      g.meter(
+        x + 1,
+        y,
+        width,
+        mine,
+        Style.fg(Cyan),
+        Style.fg(BrightBlack),
+        Rect(x + 1, y, cells, 1),
+      )
   else
     g.meter(x + 1, y, width, mine, Style.fg(Cyan), Style.fg(BrightBlack))
   g.text(x + 1 + width, y, "]")
@@ -210,10 +237,11 @@ onHalfEighth(part: int, budget: int, width: int) -> bool =
 @test("an eighths gauge of the reserved part then the rest of the held draws top's memory bar cell for cell")
 gaugeMatchesTopMemBar()
   for budget in [0, 7, 10, 24, 56]
-    for width in 1 ..< 13
-      for reserved in 0 ..< budget + 3
-        for held in reserved - 2 ..< budget + 4
-          if onHalfEighth(reserved, budget, width) or onHalfEighth(held, budget, width) then continue
+    for width in 1..<13
+      for reserved in 0..<budget + 3
+        for held in reserved - 2..<budget + 4
+          if onHalfEighth(reserved, budget, width) or onHalfEighth(held, budget, width)
+            continue
           val want = Grid(width + 4, 1)
           topMemBar(want, 1, 0, width, reserved, held, budget)
           val got = Grid(width + 4, 1)
@@ -221,14 +249,17 @@ gaugeMatchesTopMemBar()
             1,
             0,
             width + 2,
-            [Segment(real(reserved), Style.fg(Cyan)), Segment(real(held - reserved), Style.fg(Blue))],
+            [
+              Segment(real(reserved), Style.fg(Cyan)),
+              Segment(real(held - reserved), Style.fg(Blue)),
+            ],
             real(budget),
             rest = ' ',
-            eighths = true
+            eighths = true,
           )
           assertEq(after, width + 3)
           assertEq(got.rowText(0), want.rowText(0))
-          for i in 0 ..< width + 4
+          for i in 0..<width + 4
             if got(i, 0).style != want(i, 0).style
               // a cell shared by the two segments: top's block sits on the default background, the
               // gauge's on the colour of the segment after it
@@ -241,7 +272,7 @@ eighthsOf(segments: Vector[Segment]) -> Grid
   g
 
 // Each of the ten cells: whole blocks `#`, empty `.`, anything else as its glyph.
-glyphsOf(g: Grid) -> string = (1 .. 10).map(
+glyphsOf(g: Grid) -> string = (1..10).map(
   x -> if g(x, 0).text == "█" then "#" elif g(x, 0).text == " " then "." else g(x, 0).text
 ).mkString("")
 
@@ -249,7 +280,7 @@ glyphsOf(g: Grid) -> string = (1 .. 10).map(
 gaugeEighthsZeroFirst()
   val g = eighthsOf([Segment(0.0, Style.fg(Green)), Segment(24.0, Style.fg(Yellow))])
   assertEq(glyphsOf(g), "###.......")
-  for x in 1 ..< 4
+  for x in 1..<4
     assertEq(g(x, 0).style, Style.fg(Yellow))
   assertEq(g(0, 0).text, "[")
   assertEq(g(11, 0).text, "]")
@@ -271,7 +302,10 @@ gaugeEighthsExactCells()
 
 @test("an eighths gauge: no amount draws an empty gauge and a full budget fills it")
 gaugeEighthsEmptyAndFull()
-  assertEq(glyphsOf(eighthsOf([Segment(0.0, Style.fg(Cyan)), Segment(0.0, Style.fg(Blue))])), "..........")
+  assertEq(
+    glyphsOf(eighthsOf([Segment(0.0, Style.fg(Cyan)), Segment(0.0, Style.fg(Blue))])),
+    "..........",
+  )
   assertEq(glyphsOf(eighthsOf([])), "..........")
   val g = eighthsOf([Segment(80.0, Style.fg(Cyan))])
   assertEq(glyphsOf(g), "##########")
@@ -288,7 +322,11 @@ gaugeEighthsSharedCell()
   assertEq(glyphsOf(h), "###▌......")
   assertEq(h(4, 0).style, Style(Cyan, Style.plain().bg, 0))
   // a middle segment of no eighths is skipped when finding what follows
-  val m = eighthsOf([Segment(28.0, Style.fg(Cyan)), Segment(0.0, Style.fg(Red)), Segment(20.0, Style.fg(Blue))])
+  val m = eighthsOf([
+    Segment(28.0, Style.fg(Cyan)),
+    Segment(0.0, Style.fg(Red)),
+    Segment(20.0, Style.fg(Blue)),
+  ])
   assertEq(m(4, 0).style, Style(Cyan, Blue, 0))
 
 // A 12-column bars gauge (10 cells inside the brackets) of `segments` against a budget of 10, with
@@ -319,8 +357,12 @@ gaugeBarsTinySegment()
   assertEq(gaugeBars(10, [Segment(0.06, s), Segment(0.01, s)], 1.0), [1, 1])
   // amounts of nothing, negative or not a number take no cell
   assertEq(
-    gaugeBars(10, [Segment(5.0, s), Segment(0.0, s), Segment(-1.0, s), Segment(0.0 / 0.0, s)], 10.0),
-    [5, 0, 0, 0]
+    gaugeBars(
+      10,
+      [Segment(5.0, s), Segment(0.0, s), Segment(-1.0, s), Segment(0.0 / 0.0, s)],
+      10.0,
+    ),
+    [5, 0, 0, 0],
   )
 
 @test("a bars gauge never takes more cells than its width")
@@ -352,9 +394,13 @@ gaugeBarsFullAndOver()
 
 @test("a bars gauge draws each segment's cells in its style, whatever its character")
 gaugeBarsSegments()
-  val g = barsOf([Segment(3.0, Style.fg(Green)), Segment(2.0, Style.fg(Blue), '▒'), Segment(0.1, Style.fg(Yellow))])
+  val g = barsOf([
+    Segment(3.0, Style.fg(Green)),
+    Segment(2.0, Style.fg(Blue), '▒'),
+    Segment(0.1, Style.fg(Yellow)),
+  ])
   assertEq(g.rowText(0), "[||||||    ]")
-  for x in 1 ..< 4
+  for x in 1..<4
     assertEq(g(x, 0).style, Style.fg(Green))
   assertEq(g(4, 0).style, Style.fg(Blue))
   assertEq(g(5, 0).style, Style.fg(Blue))
@@ -377,7 +423,7 @@ gaugeBarsLabel()
 gaugeBarsLabelOnEmpty()
   val g = barsOf([], "0/12")
   assertEq(g.rowText(0), "[      0/12]")
-  for x in 7 ..< 11
+  for x in 7..<11
     assertEq(g(x, 0).style, Style.fg(BrightBlack))
 
 @test("a bars label wider than the gauge is cut at its end")

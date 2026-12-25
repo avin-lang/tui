@@ -42,19 +42,20 @@ private val InputChunk: int = 4096
 
 // What a terminal is opened with.
 data Options(
-  // Report the mouse: presses, releases, drags and the wheel. Off unless asked for, because while it
-  // is on the terminal's own selection and copy need a modifier held.
-  mouse: bool = false,
-  // Bracket pasted text, so a paste arrives as one `Paste` event rather than as keys.
-  paste: bool = true,
-  // The colours to draw in; `None` asks the environment (`detectColorMode`).
-  colors: Option[ColorMode] = None,
-  // The characters to draw in; `None` asks the locale (`detectGlyphs`). Frames come in these glyphs.
-  glyphs: Option[Glyphs] = None,
-  // How long the rest of an escape sequence may take to follow its escape byte before the escape is
-  // taken as the Escape key. Longer suits a slow link that splits sequences; shorter makes Escape
-  // quicker.
-  escapeDelay: avin.time.Duration = time.millis(25))
+    // Report the mouse: presses, releases, drags and the wheel. Off unless asked for, because while it
+    // is on the terminal's own selection and copy need a modifier held.
+    mouse: bool = false,
+    // Bracket pasted text, so a paste arrives as one `Paste` event rather than as keys.
+    paste: bool = true,
+    // The colours to draw in; `None` asks the environment (`detectColorMode`).
+    colors: Option[ColorMode] = None,
+    // The characters to draw in; `None` asks the locale (`detectGlyphs`). Frames come in these glyphs.
+    glyphs: Option[Glyphs] = None,
+    // How long the rest of an escape sequence may take to follow its escape byte before the escape is
+    // taken as the Escape key. Longer suits a slow link that splits sequences; shorter makes Escape
+    // quicker.
+    escapeDelay: avin.time.Duration = time.millis(25),
+)
 
 // What a terminal is put back into on the way out, written in one piece.
 private leaveSequence(o: Options) -> string
@@ -77,7 +78,11 @@ private enterSequence(o: Options) -> string
 // is set and not empty (https://no-color.org) and a `TERM` of `dumb` are no colour; `COLORTERM` of
 // `truecolor` or `24bit` is any colour, a `TERM` naming `256color` is the palette, and anything else
 // the sixteen.
-detectColorMode(colorTerm: Option[string], term: Option[string], noColor: Option[string] = None) -> ColorMode
+detectColorMode(
+    colorTerm: Option[string],
+    term: Option[string],
+    noColor: Option[string] = None,
+) -> ColorMode
   if noColor.getOrElse("") != "" or isDumb(term) then return NoColor
   val ct = colorTerm.getOrElse("").toLower
   if ct == "truecolor" or ct == "24bit" then return TrueColor
@@ -93,7 +98,8 @@ isDumb(term: Option[string]) -> bool = term.getOrElse("") == "dumb"
 fallbackSize(columns: Option[string], lines: Option[string]) -> (int, int) =
   (positive(columns).getOrElse(80), positive(lines).getOrElse(24))
 
-private positive(text: Option[string]) -> Option[int] = text.flatMap(t -> t.trim.toIntOption).filter(n -> n > 0)
+private positive(text: Option[string]) -> Option[int] =
+  text.flatMap(t -> t.trim.toIntOption).filter(n -> n > 0)
 
 // A terminal held in raw mode on the alternate screen, from `open` until `close`.
 //
@@ -110,14 +116,19 @@ private positive(text: Option[string]) -> Option[int] = text.flatMap(t -> t.trim
 // Keys arrive with Ctrl-C as a key like any other, raw mode having turned the terminal's signals off,
 // so a program decides what Ctrl-C does. A `Terminate`, `Hangup` or `Interrupt` sent from outside
 // arrives as a `Stop` event, and so does the end of the input.
-class Terminal(val options: Options, val colorMode: ColorMode, val glyphs: Glyphs, private val hook: ExitHook)
+class Terminal(
+    val options: Options,
+    val colorMode: ColorMode,
+    val glyphs: Glyphs,
+    private val hook: ExitHook,
+)
   private val decoder = Decoder()
   private val renderer = Renderer(colorMode)
   private val resized: Watch = watchOrFail(signal.WindowChange)
   private val stops: Vector[Watch] = [
     watchOrFail(signal.Terminate),
     watchOrFail(signal.Hangup),
-    watchOrFail(signal.Interrupt)
+    watchOrFail(signal.Interrupt),
   ]
   private var cols = 80
   private var rows = 24
@@ -211,25 +222,33 @@ object Terminal
   // input or standard output is not a terminal, or `TERM` is `dumb`. An exit hook puts the terminal back if the program ends, by `exit` or a trap, with it
   // open.
   open(options: Options = Options()) -> Result[Terminal, IoError]
-    if not isTerminal(InputFd) then return Err(
-      IoError(io.Other("not a terminal"), "open the terminal on", "standard input")
-    )
-    if not isTerminal(OutputFd) then return Err(
-      IoError(io.Other("not a terminal"), "open the terminal on", "standard output")
-    )
+    if not isTerminal(InputFd)
+      return Err(IoError(io.Other("not a terminal"), "open the terminal on", "standard input"))
+    if not isTerminal(OutputFd)
+      return Err(IoError(io.Other("not a terminal"), "open the terminal on", "standard output"))
     val term = process.env("TERM")
-    if isDumb(term) then return Err(
-      IoError(io.Other("a dumb terminal cannot move its cursor"), "open the terminal on", "TERM=dumb")
-    )
-    if not enterRaw() then return Err(
-      IoError(io.Other("cannot be put into raw mode"), "open the terminal on", "standard input")
-    )
-    val mode = options.colors.getOrElse(
-      detectColorMode(process.env("COLORTERM"), term, process.env("NO_COLOR"))
-    )
-    val glyphs = options.glyphs.getOrElse(
-      detectGlyphs(process.env("LC_ALL"), process.env("LC_CTYPE"), process.env("LANG"))
-    )
+    if isDumb(term)
+      return Err(IoError(
+        io.Other("a dumb terminal cannot move its cursor"),
+        "open the terminal on",
+        "TERM=dumb",
+      ))
+    if not enterRaw()
+      return Err(IoError(
+        io.Other("cannot be put into raw mode"),
+        "open the terminal on",
+        "standard input",
+      ))
+    val mode = options.colors.getOrElse(detectColorMode(
+      process.env("COLORTERM"),
+      term,
+      process.env("NO_COLOR"),
+    ))
+    val glyphs = options.glyphs.getOrElse(detectGlyphs(
+      process.env("LC_ALL"),
+      process.env("LC_CTYPE"),
+      process.env("LANG"),
+    ))
     val leave = leaveSequence(options)
     val hook = process.onExit(() -> restoreScreen(leave))
     val t = Terminal(options, mode, glyphs, hook)

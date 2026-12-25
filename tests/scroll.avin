@@ -2,7 +2,9 @@ module tests
 
 // The scroll view's position across draws, following the end, the pager's keys, and the log view's
 // limit on the lines it keeps.
-import dev.avinlang.tui.{Char, Down, End, Grid, Home, Key, LogView, PageDown, PageUp, Rect, ScrollView, Up}
+import dev.avinlang.tui.{
+  Char, Down, End, Grid, Home, Key, LogView, PageDown, PageUp, Rect, ScrollView, Up
+}
 
 numberedLines(n: int) -> Vector[string] = Vector.tabulate(n, i -> s"l$i")
 
@@ -120,7 +122,7 @@ logKeeps()
   val log = LogView(limit = 5)
   log.append("a\nb")
   assertEq(log.lines(), ["a", "b"])
-  for i in 0 ..< 10
+  for i in 0..<10
     log.append(s"l$i")
   assertEq(log.lines(), ["l5", "l6", "l7", "l8", "l9"])
   assertEq(log.length(), 5)
@@ -128,11 +130,13 @@ logKeeps()
   one.append("a\nb")
   assertEq(one.lines(), ["b"])
 
-@test("lines dropped from a log's start move a view that is not following, so it shows the same lines")
+@test(
+  "lines dropped from a log's start move a view that is not following, so it shows the same lines"
+)
 logDropsUnderView()
   val g = Grid(3, 2)
   val log = LogView(limit = 5)
-  for i in 0 ..< 5
+  for i in 0..<5
     log.append(s"l$i")
   log.draw(g, g.area())
   assertEq(log.view.offset, 3)
@@ -274,7 +278,7 @@ logFromEnd()
   val g = Grid(3, 2)
   val log = LogView(4)
   log.view.fromEnd = true
-  for i in 0 ..< 4
+  for i in 0..<4
     log.append(s"l$i")
   log.draw(g, g.area())
   log.handle(Up)
@@ -301,7 +305,7 @@ tail(log: Vector[string], view: ScrollView, height: int) -> Vector[string] =
 topScroll(
     back: int,
     n: int,
-    limit: int
+    limit: int,
 ) -> int = if back + n < 0 then 0 else if back + n > limit then limit else back + n
 
 largerOf(a: int, b: int) -> int = if a > b then a else b
@@ -310,8 +314,11 @@ smallerOf(a: int, b: int) -> int = if a < b then a else b
 @test("anchored at the end, paging by the whole view, with a limit: marshal top's log pane, line for line")
 scrollMatchesTopLog()
   val limit = 40
-  val keys = [PageUp, PageUp, PageDown, Home, PageDown, PageDown, End, PageUp, Home, End, PageUp, PageUp, PageUp]
-  for height in 1 ..< 6
+  val keys = [
+    PageUp, PageUp, PageDown, Home, PageDown, PageDown, End, PageUp, Home, End, PageUp, PageUp,
+    PageUp
+  ]
+  for height in 1..<6
     for start in [0, 2, 7, 30]
       val want = Grid(5, height)
       val got = Grid(5, height)

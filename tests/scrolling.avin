@@ -6,7 +6,9 @@ module tests
 // and what the terminal ends up showing is always exactly the new grid.
 import dev.avinlang.tui as tui
 
-import dev.avinlang.tui.{Basic, Cluster, Default, Grid, Indexed, Renderer, Rgb, Style, SyncBegin, SyncEnd}
+import dev.avinlang.tui.{
+  Basic, Cluster, Default, Grid, Indexed, Renderer, Rgb, Style, SyncBegin, SyncEnd
+}
 
 import dev.avinlang.tui.TrueColor
 
@@ -92,12 +94,18 @@ class Screen(val width: int, val height: int)
   // background.
   private scroll(from: int, to: int, n: int)
     if n > 0
-      for row in from ..< to + 1
-        if row + n <= to then cells.copyRow(row + n, row) else cells.fill(0, row, width, 1, uncovered())
+      for row in from..<to + 1
+        if row + n <= to
+          cells.copyRow(row + n, row)
+        else
+          cells.fill(0, row, width, 1, uncovered())
     else
       var row = to
       while row >= from
-        if row + n >= from then cells.copyRow(row + n, row) else cells.fill(0, row, width, 1, uncovered())
+        if row + n >= from
+          cells.copyRow(row + n, row)
+        else
+          cells.fill(0, row, width, 1, uncovered())
         row -= 1
 
   // What an erased or uncovered cell holds: a blank in the current background.
@@ -137,8 +145,8 @@ class Screen(val width: int, val height: int)
     assertEq(top, 0)
     assertEq(bottom, height - 1)
     assertEq(style, Style.plain())
-    for row in 0 ..< height
-      for col in 0 ..< width
+    for row in 0..<height
+      for col in 0..<width
         if cells(col, row) != g(col, row)
           fail(s"($col, $row) shows ${cells(col, row)}, not ${g(col, row)}; row: '${cells.rowText(row)}'")
 
@@ -171,7 +179,7 @@ class Drawn(val width: int, val height: int, val scrolling: bool = true)
 listGrid(w: int, h: int, first: int, header: bool = false) -> Grid
   val g = Grid(w, h)
   val fixed = if header then 1 else 0
-  for row in fixed ..< h - fixed
+  for row in fixed..<h - fixed
     item(g, row, first + row - fixed)
   if header
     write(g, 0, 0, "PID   NAME                 CPU", Style(Default, Basic(4), tui.Bold))
@@ -212,7 +220,10 @@ scrollByOne()
   val d = Drawn(60, 40)
   d.frame(listGrid(60, 40, 0))
   val bytes = d.frame(listGrid(60, 40, 1))
-  assert(bytes.contains("\u{1b}[S") and not bytes.contains(";40r"), s"no whole-screen scroll in $bytes")
+  assert(
+    bytes.contains("\u{1b}[S") and not bytes.contains(";40r"),
+    s"no whole-screen scroll in $bytes",
+  )
   assert(bytes.byteLength <= rowBytes(60, 40) + 20, s"${bytes.byteLength} bytes")
   val (on, off) = compare(60, 40, Vector(listGrid(60, 40, 0), listGrid(60, 40, 1)))
   assertEq(on, bytes.byteLength)
@@ -237,7 +248,7 @@ insertRow()
   val before = listGrid(60, 40, 0)
   d.frame(before)
   val inserted = Grid(60, 40)
-  for row in 0 ..< 40
+  for row in 0..<40
     if row < 20 then item(inserted, row, row)
     elif row == 20 then item(inserted, row, 500)
     else item(inserted, row, row - 1)
@@ -262,7 +273,7 @@ neverDearer()
   val (a, b) = compare(60, 40, Vector(listGrid(60, 40, 0), listGrid(60, 40, 100)))
   assertEq(a, b)
   val swapped = Grid(60, 10)
-  for row in 0 ..< 10
+  for row in 0..<10
     item(swapped, row, (row + 5) rem 10)
   val (c, e) = compare(60, 10, Vector(listGrid(60, 10, 0), swapped))
   assert(c <= e, s"$c with scrolling, $e without")
@@ -304,11 +315,11 @@ modelFidelity()
     g = listGrid(20, 8, s, s rem 3 == 0)
     d.frame(g)
   val wide = Grid(20, 8)
-  for row in 0 ..< 8
+  for row in 0..<8
     write(wide, 0, row, s"日本$row 語", Style(Default, Basic(row rem 8), 0))
   d.frame(wide)
   val wider = Grid(20, 8)
-  for row in 0 ..< 8
+  for row in 0..<8
     write(wider, 0, row, s"日本${row + 1} 語", Style(Default, Basic((row + 1) rem 8), 0))
   d.frame(wider)
   val blanks = Grid(20, 8)

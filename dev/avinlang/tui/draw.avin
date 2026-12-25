@@ -57,7 +57,7 @@ impl Grid
       y: int,
       text: string,
       style: Style = Style.plain(),
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   ) -> int
     val c = clip.intersect(area())
     val after = x + textWidth(text)
@@ -84,7 +84,7 @@ impl Grid
       text: string,
       style: Style = Style.plain(),
       align: int = -1,
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   )
     if width <= 0 then return
     val shown = fitted(text, width, glyphs)
@@ -101,15 +101,15 @@ impl Grid
       style: Style = Style.plain(),
       border: Border = Single,
       title: string = "",
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   )
     if r.w < 2 or r.h < 2 then return
     val c = r.intersect(clip)
     val chars = borderChars(border).chars
-    for col in r.x + 1 ..< r.right() - 1
+    for col in r.x + 1..<r.right() - 1
       cell(col, r.y, chars(0), style, c)
       cell(col, r.bottom() - 1, chars(0), style, c)
-    for row in r.y + 1 ..< r.bottom() - 1
+    for row in r.y + 1..<r.bottom() - 1
       cell(r.x, row, chars(1), style, c)
       cell(r.right() - 1, row, chars(1), style, c)
     cell(r.x, r.y, chars(2), style, c)
@@ -117,7 +117,13 @@ impl Grid
     cell(r.right() - 1, r.bottom() - 1, chars(4), style, c)
     cell(r.x, r.bottom() - 1, chars(5), style, c)
     if title.nonEmpty and r.w > 4
-      text(r.x + 2, r.y, fitted(title, r.w - 4, glyphs), style, Rect(r.x + 2, r.y, r.w - 4, 1).intersect(c))
+      text(
+        r.x + 2,
+        r.y,
+        fitted(title, r.w - 4, glyphs),
+        style,
+        Rect(r.x + 2, r.y, r.w - 4, 1).intersect(c),
+      )
 
   // Draws a horizontal bar `width` columns long from column `x`, filled to `fraction` (0 to 1, a
   // value outside held to it) in eighths of a cell: the full cells in `filled`, the part of a cell in
@@ -129,17 +135,18 @@ impl Grid
       fraction: real,
       filled: Style,
       empty: Style = Style.plain(),
-      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue)
+      clip: Rect = Rect(0, 0, int.MaxValue, int.MaxValue),
   )
     if width <= 0 then return
     // A NaN is no comparison's answer, so it is held to 0 with the negatives.
-    val f = if fraction.isNaN or fraction <= 0.0 then 0.0 else if fraction > 1.0 then 1.0 else fraction
+    val f =
+      if fraction.isNaN or fraction <= 0.0 then 0.0 else if fraction > 1.0 then 1.0 else fraction
     val units = int(f * real(width * 8) + 0.5)
     val full = units / 8
     val part = units rem 8
     val c = clip.intersect(area())
     val partial = Style(filled.fg, empty.bg, filled.attrs)
-    for i in 0 ..< width
+    for i in 0..<width
       val ch = if i < full then '█' else if i == full and part > 0 then eighths.chars(part) else ' '
       val s = if i < full then filled else if i == full and part > 0 then partial else empty
       cell(x + i, y, ch, s, c)

@@ -2,8 +2,8 @@ module tests
 
 // The modal stack: where a modal is drawn and how, which events it takes, and the two modals tui has.
 import dev.avinlang.tui.{
-  Bold, Char, Confirm, Drag, Escape, Grid, KeyPress, MessageBox, ModalStack, Mouse, MouseEvent, Press, Rect, Red,
-  Resize, Stop, Style
+  Bold, Char, Confirm, Drag, Escape, Grid, KeyPress, MessageBox, ModalStack, Mouse, MouseEvent,
+  Press, Rect, Red, Resize, Stop, Style
 }
 
 @test("an empty stack takes no event and draws nothing")
@@ -27,9 +27,9 @@ modalMessageDraws()
   assertEq(
     rows(g),
     [
-      "base                ", "     ╭─help───╮     ", "     │ q quit │     ", "     ╰────────╯     ",
-      "                    "
-    ]
+      "base                ", "     ╭─help───╮     ", "     │ q quit │     ",
+      "     ╰────────╯     ", "                    "
+    ],
   )
 
 @test("any key closes a message box, and so does a click but not a drag")
@@ -69,7 +69,12 @@ modalStackOrder()
 @test("a question is answered no by n, N or Escape")
 modalConfirmNo()
   val answers = Buffer[bool]()
-  for e in [KeyPress(Char('n'), 0), KeyPress(Char('N'), 0), KeyPress(Escape, 0), KeyPress(Char('Y'), 0)]
+  for e in [
+    KeyPress(Char('n'), 0),
+    KeyPress(Char('N'), 0),
+    KeyPress(Escape, 0),
+    KeyPress(Char('Y'), 0),
+  ]
     val m = ModalStack()
     m.push(Confirm("kill", "Kill?", a -> answers.addOne(a)))
     m.handle(e)
@@ -85,17 +90,20 @@ modalConfirmDraws()
   assertEq(
     rows(g),
     [
-      "  ╭─kill────────╮   ", "  │ Kill job 7? │   ", "  │             │   ", "  │ y yes  n no │   ",
-      "  ╰─────────────╯   ", "                    "
-    ]
+      "  ╭─kill────────╮   ", "  │ Kill job 7? │   ", "  │             │   ",
+      "  │ y yes  n no │   ", "  ╰─────────────╯   ", "                    "
+    ],
   )
 
 @test("a question's details are a column of labels and their values, each value cut at the edge")
 modalConfirmDetails()
   val m = ModalStack()
-  m.push(
-    Confirm("Kill job 7?", "", a -> (), details = [("label", "nightly"), ("command", "make -j4 test-everything")])
-  )
+  m.push(Confirm(
+    "Kill job 7?",
+    "",
+    a -> (),
+    details = [("label", "nightly"), ("command", "make -j4 test-everything")],
+  ))
   val g = Grid(40, 7)
   m.draw(g, g.area())
   assertEq(
@@ -107,8 +115,8 @@ modalConfirmDetails()
       " │                                   │  ",
       " │ y yes  n no                       │  ",
       " ╰───────────────────────────────────╯  ",
-      "                                        "
-    ]
+      "                                        ",
+    ],
   )
   assertEq(g(3, 1).style, Style.plain().with(Bold))
   assertEq(g(12, 1).style, Style.plain())
@@ -117,7 +125,9 @@ modalConfirmDetails()
   assertEq(narrow.rowText(1), "│ label    nightly     │")
   assertEq(narrow.rowText(2), "│ command  make -j4 t… │")
 
-@test("a question's details changed while it is open show at the next draw, its width following them")
+@test(
+  "a question's details changed while it is open show at the next draw, its width following them"
+)
 modalConfirmDetailsChange()
   val m = ModalStack()
   val c = Confirm("t", "", a -> (), details = [("ran", "0:59")])
@@ -143,7 +153,9 @@ modalConfirmAnswerWords()
   assertEq(g(10, 1).style, keys)
   assertEq(g(12, 1).style, Style.plain())
 
-@test("a question's title, question lines, details and answers each set its width, the widest winning")
+@test(
+  "a question's title, question lines, details and answers each set its width, the widest winning"
+)
 modalConfirmMeasure()
   assertEq(Confirm("a title wider", "", a -> ()).measure(80, 20), (15, 1))
   assertEq(Confirm("t", "", a -> (), yes = "yes, kill it").measure(80, 20), (22, 1))
@@ -160,22 +172,22 @@ modalConfirmLow()
   val full = Grid(20, 7)
   m.draw(full, full.area())
   assertEq(
-    (1 ..< 6).map(y -> full.rowText(y).trim).toVector,
-    ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│             │", "│ y yes  n no │"]
+    (1..<6).map(y -> full.rowText(y).trim).toVector,
+    ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│             │", "│ y yes  n no │"],
   )
   // one row short: the blank row goes
   val four = Grid(20, 6)
   m.draw(four, four.area())
   assertEq(
-    (1 ..< 5).map(y -> four.rowText(y).trim).toVector,
-    ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│ y yes  n no │"]
+    (1..<5).map(y -> four.rowText(y).trim).toVector,
+    ["│ Sure?       │", "│ one  1      │", "│ two  2      │", "│ y yes  n no │"],
   )
   // two short: the last detail goes too
   val three = Grid(20, 5)
   m.draw(three, three.area())
   assertEq(
-    (1 ..< 4).map(y -> three.rowText(y).trim).toVector,
-    ["│ Sure?       │", "│ one  1      │", "│ y yes  n no │"]
+    (1..<4).map(y -> three.rowText(y).trim).toVector,
+    ["│ Sure?       │", "│ one  1      │", "│ y yes  n no │"],
   )
   // one row inside: the answers alone
   val one = Grid(20, 3)

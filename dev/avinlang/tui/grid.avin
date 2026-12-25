@@ -58,8 +58,8 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   // its edges.
   fill(x: int, y: int, w: int, h: int, style: Style)
     val blank = blankCell(style)
-    for row in maxOf(y, 0) ..< minOf(y + h, height)
-      for col in maxOf(x, 0) ..< minOf(x + w, width)
+    for row in maxOf(y, 0)..<minOf(y + h, height)
+      for col in maxOf(x, 0)..<minOf(x + w, width)
         set(col, row, blank)
 
   // A copy of this grid, cell for cell.
@@ -74,7 +74,7 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   // The text of row `y`, each cluster once and continuations left out; for tests and logs.
   rowText(y: int) -> string
     val out = StringWriter()
-    for x in 0 ..< width
+    for x in 0..<width
       out.write(cells(index(x, y)).text)
     out.text
 
@@ -82,7 +82,7 @@ class Grid(val width: int, val height: int, val glyphs: Glyphs = Unicode)
   // row holds whole clusters, so the grid keeps its rule.
   copyRow(from: int, to: int)
     if from == to then return
-    for x in 0 ..< width
+    for x in 0..<width
       cells(index(x, to)) = cells(index(x, from))
 
   // Sets one cell, blanking the other half of any two-column cluster it cuts in two.

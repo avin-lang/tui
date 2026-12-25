@@ -3,15 +3,16 @@ module tests
 // The vertical scrollbar: where its thumb sits and how big it is, how it is drawn, and the bar a
 // table and a scroll view draw down their right edge when asked to.
 import dev.avinlang.tui.{
-  Blue, BrightBlack, Column, Cyan, Grid, Home, LogView, Rect, ScrollView, Scrollbar, Style, Table, scrollThumb
+  Blue, BrightBlack, Column, Cyan, Grid, Home, LogView, Rect, ScrollView, Scrollbar, Style, Table,
+  scrollThumb
 }
 
 // Whether two grids hold the same cells, text and style, everywhere.
 sameGrid(a: Grid, b: Grid)
   assertEq(a.width, b.width)
   assertEq(a.height, b.height)
-  for y in 0 ..< a.height
-    for x in 0 ..< a.width
+  for y in 0..<a.height
+    for x in 0..<a.width
       assertEq(a(x, y), b(x, y))
 
 // A bar `h` cells high drawn into a one-column grid, read back a row to a string.
@@ -86,7 +87,7 @@ barDraws()
 @test("a bar where everything fits draws nothing")
 barFitsDrawsNothing()
   val g = Grid(2, 3)
-  for y in 0 ..< 3
+  for y in 0..<3
     g.text(0, y, "xy")
   val before = g.copy()
   g.scrollbar(Rect(1, 0, 1, 3), 3, 0, 3)

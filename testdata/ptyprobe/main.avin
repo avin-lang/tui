@@ -101,7 +101,9 @@ main(args: Vector[string]) -> int
         "draw" ->
           draw(term)
           term.close()
-          println(s"MODE=${term.colorMode} GLYPHS=${term.glyphs} SIZE=${term.width()}x${term.height()}")
+          println(
+            s"MODE=${term.colorMode} GLYPHS=${term.glyphs} SIZE=${term.width()}x${term.height()}"
+          )
           0
         "esc" ->
           val gap = escGap(term)

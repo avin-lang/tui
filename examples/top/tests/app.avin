@@ -4,8 +4,8 @@ module tests
 import dev.avinlang.top.{App, ByCpu, ByMem, ByPid, ByTime, Kill, Quit, Sample, Stay, Usage, usage}
 
 import dev.avinlang.tui.{
-  Backspace, Char, Ctrl, Down, End, Enter, Escape, Event, F, Home, KeyPress, Mouse, MouseEvent, PageDown, PageUp, Paste,
-  Resize, ScrollDown, ScrollUp, Stop, Up
+  Backspace, Char, Ctrl, Down, End, Enter, Escape, Event, F, Home, KeyPress, Mouse, MouseEvent,
+  PageDown, PageUp, Paste, Resize, ScrollDown, ScrollUp, Stop, Up
 }
 
 key(c: char) -> Event = KeyPress(Char(c), 0)
@@ -19,8 +19,8 @@ five() -> (Sample, Usage)
       command = ["a", "b", "c", "d", "e"](i),
       percent = real(5 - i),
       rss = long(100 * (i + 1)),
-      cpu = long(10 * ((i + 3) rem 5))
-    )
+      cpu = long(10 * ((i + 3) rem 5)),
+    ),
   )
   val s = sample(0, procs)
   (s, usage(None, s))
@@ -44,7 +44,7 @@ sortKeys()
     ('M', ByMem, "5 4 3 2 1"),
     ('T', ByTime, "2 1 5 4 3"),
     ('N', ByPid, "1 2 3 4 5"),
-    ('P', ByCpu, "1 2 3 4 5")
+    ('P', ByCpu, "1 2 3 4 5"),
   ]
     assertEq(a.handle(key(c)), Stay)
     assertEq(a.sortKey, k)

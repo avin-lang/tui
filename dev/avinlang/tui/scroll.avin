@@ -112,7 +112,7 @@ class ScrollView()
     fit(lines.length, r.h)
     g.fill(r.x, r.y, r.w, r.h, style)
     val body = drawBar(g, r)
-    for k in 0 ..< minOf(r.h, count - offset)
+    for k in 0..<minOf(r.h, count - offset)
       g.text(r.x, r.y + k, lines(offset + k), style, body)
 
   // Draws the scrollbar down the right column of `r`, where there is one and the lines at the last
@@ -145,7 +145,8 @@ class LogView(val limit: int = 10000)
     while held.length > maxOf(limit, 1)
       held.removeHead()
       dropped += 1
-    if dropped > 0 and not view.follow and not view.fromEnd then view.offset = maxOf(view.offset - dropped, 0)
+    if dropped > 0 and not view.follow and not view.fromEnd
+      view.offset = maxOf(view.offset - dropped, 0)
 
   // Forgets every line and follows the end again.
   clear()
@@ -163,5 +164,5 @@ class LogView(val limit: int = 10000)
     view.fit(held.length, r.h)
     g.fill(r.x, r.y, r.w, r.h, style)
     val body = view.drawBar(g, r)
-    for k in 0 ..< minOf(r.h, held.length - view.offset)
+    for k in 0..<minOf(r.h, held.length - view.offset)
       g.text(r.x, r.y + k, held(view.offset + k), style, body)
