@@ -35,7 +35,7 @@ private val InputFd: int = 0
 private val OutputFd: int = 1
 
 // The longest a wait for input goes without looking at the signals.
-private val SignalSlice: avin.time.Duration = time.millis(50)
+private val SignalSlice: Duration = time.millis(50)
 
 // The most input one read takes.
 private val InputChunk: int = 4096
@@ -54,7 +54,7 @@ data Options(
     // How long the rest of an escape sequence may take to follow its escape byte before the escape is
     // taken as the Escape key. Longer suits a slow link that splits sequences; shorter makes Escape
     // quicker.
-    escapeDelay: avin.time.Duration = time.millis(25),
+    escapeDelay: Duration = time.millis(25),
 )
 
 // What a terminal is put back into on the way out, written in one piece.
@@ -154,7 +154,7 @@ class Terminal(
 
   // The next event, waiting at most `timeout` for one: `None` when none came in time. A resize is
   // answered as `Resize` once the terminal has been asked its new size.
-  poll(timeout: avin.time.Duration) -> Option[Event]
+  poll(timeout: Duration) -> Option[Event]
     val until = time.monotonic() + timeout
     loop
       decoder.next() match
@@ -201,7 +201,7 @@ class Terminal(
 
   // Waits at most `limit` for input and reads what there is, answering whether anything arrived.
   // The end of the input, or a read that fails, marks the terminal closed.
-  private waitAndRead(limit: avin.time.Duration) -> bool
+  private waitAndRead(limit: Duration) -> bool
     val input = io.stdin()
     val arrived = select
       input.readable() -> true

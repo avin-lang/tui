@@ -49,7 +49,7 @@ stopped(term: Terminal) -> int
 
 // Polls until `q`: the milliseconds between the last Escape and `q`, -1 where no Escape came.
 escGap(term: Terminal) -> long
-  var escAt: Option[avin.time.Duration] = None
+  var escAt: Option[time.Duration] = None
   var polls = 0
   while polls < 400
     polls += 1
